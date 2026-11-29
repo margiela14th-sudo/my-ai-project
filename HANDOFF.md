@@ -46,6 +46,12 @@
 - 得意な方が作る（Claude＝文書・構成、Codex＝レビュー、Canva＝画像）。トークンを節約したい。
 - 返答は日本語で、短く要点から。
 
+## 別件：EIGHT BRAIN MVP（2026-11-29 Claude Code）
+- 場所：`09_EIGHT_BRAIN/`（README.md → docs/DESIGN.md の順に読む）。研究発表の資料とは独立。
+- 確認：`cd 09_EIGHT_BRAIN && npm test && npm run eval`（外部依存なし、Node 20+）。
+- データは架空のテストデータのみ。実データを入れる前に、PLAUD 公式の書式と利用条件、同意文面、認証・DBを決める（DESIGN.md 10章）。
+- Codex の確認は未実施。
+
 ## 必ず守ること
 - 架空の成果・生徒の反応・時間削減率を作らない。
 - 生徒の個人情報は匿名化してから外部AIに渡す。

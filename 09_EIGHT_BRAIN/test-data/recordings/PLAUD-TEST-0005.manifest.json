@@ -1,0 +1,11 @@
+{
+  "_note": "架空のテストデータです。機密・個人情報の検出テスト用に、架空の機密風の発言と架空の電話番号を含みます。",
+  "recordingId": "PLAUD-TEST-0005",
+  "ownerId": "owner-demo",
+  "title": "（架空）共通 オンライン副担任の配信準備",
+  "recordedAt": "2026-03-05T20:00:00+09:00",
+  "schoolLevel": "common",
+  "source": { "type": "plaud_export", "format": "txt" },
+  "speakers": { "Speaker 1": { "type": "self" }, "Speaker 2": { "type": "other", "name": "運営スタッフ（仮名）" } },
+  "attestation": { "ownRecording": true, "participantsInformed": false, "noSchoolConfidential": true, "attestedBy": "owner-demo", "attestedAt": "2026-11-29T09:00:00+09:00" }
+}

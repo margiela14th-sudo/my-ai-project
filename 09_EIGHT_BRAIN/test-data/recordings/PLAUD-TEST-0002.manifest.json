@@ -1,0 +1,11 @@
+{
+  "_note": "架空のテストデータです。同僚役の発言を含みます（参加者に説明済みという設定）。",
+  "recordingId": "PLAUD-TEST-0002",
+  "ownerId": "owner-demo",
+  "title": "（架空）小学校 学年会での相談",
+  "recordedAt": "2025-05-20T17:30:00+09:00",
+  "schoolLevel": "elementary",
+  "source": { "type": "plaud_export", "format": "txt-inline" },
+  "speakers": { "Speaker 1": { "type": "self" }, "Speaker 2": { "type": "other", "name": "同僚A（仮名）" } },
+  "attestation": { "ownRecording": true, "participantsInformed": true, "noSchoolConfidential": true, "attestedBy": "owner-demo", "attestedAt": "2026-11-29T09:00:00+09:00" }
+}

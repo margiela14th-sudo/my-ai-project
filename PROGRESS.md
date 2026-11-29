@@ -43,3 +43,11 @@
 | 9 | 授業リメイク用プロンプト | 完成 |
 | 10 | 統計データと参考文献一覧 | 統計は完了（参考文献は随時追加） |
 | 11 | 想定質疑応答 | 完成（15問） |
+
+## 別件：EIGHT BRAIN（0→1LAB オンライン副担任）MVP（2026-11-29 Claude Code）
+- [x] 設計書（09_EIGHT_BRAIN/docs/DESIGN.md）：Clone AI／Critic AI、データモデル、承認・権限・削除、校種モード、PLAUD連携方針
+- [x] MVP（架空のテストデータで 取込→分析→承認→知識検索→回答 が動作）、画面・API・デモ
+- [x] 単体テスト27件・検証用50問（50/50合格、09_EIGHT_BRAIN/eval/report.md）
+- [ ] PLAUD 公式ドキュメント（docs.plaud.ai）での書式・Developer Platform 利用条件の確認（クラウド環境から接続不可）
+- [ ] 本番の認証・DB・同意文面、Claude エンジンの実行確認（APIキー未設定）
+- [ ] Codex レビュー（未実施：クラウド環境では接続不可）

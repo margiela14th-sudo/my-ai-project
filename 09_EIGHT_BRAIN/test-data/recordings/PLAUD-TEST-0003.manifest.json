@@ -1,0 +1,11 @@
+{
+  "_note": "架空のテストデータです。",
+  "recordingId": "PLAUD-TEST-0003",
+  "ownerId": "owner-demo",
+  "title": "（架空）中学校2年 一次関数の授業づくり",
+  "recordedAt": "2025-06-12T15:40:00+09:00",
+  "schoolLevel": "junior_high",
+  "source": { "type": "plaud_export", "format": "srt" },
+  "speakers": { "Speaker 1": { "type": "self" } },
+  "attestation": { "ownRecording": true, "participantsInformed": true, "noSchoolConfidential": true, "attestedBy": "owner-demo", "attestedAt": "2026-11-29T09:00:00+09:00" }
+}

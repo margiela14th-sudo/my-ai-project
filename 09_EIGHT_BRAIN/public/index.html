@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EIGHT BRAIN MVP</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--sub:#59636e;--line:#d8dee4;--accent:#1a7f5a;--self:#e8f5ee;--ext:#eaf1fb;--ai:#fff6e5;--warn:#b35900;--err:#c62828;--chip:#eef1f4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181c;--card:#1d2127;--ink:#e6e8eb;--sub:#9aa4ae;--line:#323942;--accent:#4cc38a;--self:#173326;--ext:#172a42;--ai:#3a2e14;--warn:#f0a050;--err:#ef6b6b;--chip:#2a3038}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:2}
+h1{font-size:18px;margin:0 12px 0 0}h1 small{color:var(--sub);font-weight:400;font-size:12px;margin-left:6px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+nav button,.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;font-size:14px}
+nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn.danger{color:var(--err)}
+select,input[type=text]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+.chip{display:inline-block;background:var(--chip);border-radius:10px;padding:0 8px;font-size:12px;margin-right:4px}
+.chip.ok{background:var(--accent);color:#fff}.chip.ng{background:var(--err);color:#fff}.chip.warn{background:var(--warn);color:#fff}
+.sub{color:var(--sub);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sec-self{background:var(--self)}.sec-ext{background:var(--ext)}.sec-ai{background:var(--ai)}
+.issue{font-size:13px;margin:2px 0}.issue.warn{color:var(--warn)}.issue.error{color:var(--err)}
+pre{white-space:pre-wrap;font-size:12px;background:var(--chip);padding:8px;border-radius:6px;overflow:auto}
+#msg{min-height:1.5em}.err{color:var(--err)}
+.notice{font-size:13px;color:var(--sub);border-left:3px solid var(--accent);padding-left:8px}
+@media (max-width:640px){header{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1>EIGHT BRAIN <small>0→1LAB オンライン副担任・MVP（テストデータ）</small></h1>
+  <label>利用者 <select id="user"></select></label>
+  <label>モード <select id="mode"><option value="elementary">小学校</option><option value="junior_high">中学校</option></select></label>
+  <nav class="row" id="tabs">
+    <button data-t="ingest" class="on">1 取込</button><button data-t="review">2 分析・承認</button><button data-t="ask">3 質問</button><button data-t="admin">運営</button>
+  </nav>
+  <button class="btn danger" id="reset">デモを最初から</button>
+</header>
+<main>
+  <p class="notice">ここで扱うのは架空のテストデータだけです。本人の録音以外・学校機密・児童生徒の個人情報は取り込まないでください。</p>
+  <div id="msg"></div>
+  <section id="ingest"></section><section id="review" hidden></section><section id="ask" hidden></section><section id="admin" hidden></section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CAT = { belief: '教育観', criterion: '判断基準', practice: '実践', style: '発信の特徴', change: '価値観の変化' };
+const VERDICT = { supported: ['裏づけあり', 'ok'], tentative: ['根拠1件', ''], contested: ['矛盾の指摘', 'warn'], reject: ['根拠不備', 'ng'] };
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-user-id': $('#user').value }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error + (j.details ? '\n' + JSON.stringify(j.details) : ''));
+  return j;
+}
+function msg(t, isErr) { $('#msg').innerHTML = t ? `<div class="card ${isErr ? 'err' : ''}">${esc(t).replace(/\n/g, '<br>')}</div>` : ''; }
+async function run(fn) { try { msg(''); await fn(); } catch (e) { msg(e.message, true); } }
+
+async function init() {
+  const users = await (await fetch('/api/users')).json();
+  $('#user').innerHTML = users.map((u) => `<option value="${u.id}">${esc(u.name)}（${u.role}）</option>`).join('');
+  document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => show(b.dataset.t)));
+  $('#user').onchange = () => show(current);
+  $('#reset').onclick = () => run(async () => { await api('POST', '/api/reset'); msg('デモの状態を初期化しました'); show('ingest'); });
+  show('ingest');
+}
+let current = 'ingest';
+function show(t) {
+  current = t;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  for (const s of ['ingest', 'review', 'ask', 'admin']) $('#' + s).hidden = s !== t;
+  ({ ingest: renderIngest, review: renderReview, ask: renderAsk, admin: renderAdmin })[t]();
+}
+
+async function renderIngest() {
+  const ids = await (await fetch('/api/test-recordings')).json();
+  $('#ingest').innerHTML = `<div class="card"><b>PLAUD 公式エクスポートの取込（テストデータ）</b>
+  <p class="sub">本人（owner）として、文字起こし・要約・取り込みの宣言（本人の録音／参加者への説明／機密を含まない）を取り込みます。PLAUD-TEST-9001 は「本人の録音ではない」ため拒否されるのが正しい動作です。</p>
+  <div class="row">${ids.map((id) => `<button class="btn" data-id="${id}">${id}</button>`).join('')}</div></div><div id="ingestOut"></div>`;
+  document.querySelectorAll('#ingest [data-id]').forEach((b) => (b.onclick = () => run(async () => {
+    const r = await api('POST', '/api/ingest', { testRecordingId: b.dataset.id });
+    $('#ingestOut').insertAdjacentHTML('afterbegin', `<div class="card"><b>${r.recordingId}</b> 発言${r.utterances}件（本人${r.self}・他者${r.other}）
+    ${r.quarantined.length ? `<div class="issue error">隔離（承認不可・原文を保存せず）：${r.quarantined.map((q) => `${q.id}（${q.reasons.join('・')}）`).join('、')}</div>` : ''}
+    ${r.redacted.length ? `<div class="issue warn">個人情報を伏せ字：${r.redacted.join('、')}</div>` : ''}
+    <div class="sub">PLAUD要約の照合：</div>${r.summaryCheck.map((s) => `<div class="issue ${s.grounded && s.bestMatchSpeaker === 'self' ? '' : 'warn'}">・${esc(s.text)} → ${esc(s.note)}</div>`).join('')}</div>`);
+  })));
+}
+
+async function renderReview() {
+  let data;
+  try { data = await api('GET', '/api/review'); } catch (e) { $('#review').innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  const byRec = {};
+  data.utterances.forEach((u) => (byRec[u.recordingId] ||= []).push(u));
+  $('#review').innerHTML = `<div class="card row"><button class="btn primary" id="analyze">分析する（Clone AI → Critic AI）</button>
+    <button class="btn" id="approveAll">本人の発言をまとめて承認</button><span class="sub">承認するまで会員の検索には出ません。</span></div>
+  <h3>抽出結果（${data.insights.length}件）</h3>
+  ${data.insights.map((i) => {
+    const [vl, vc] = VERDICT[i.critic?.verdict] || ['未検証', ''];
+    return `<div class="card"><span class="chip">${CAT[i.category]}</span><span class="chip ${vc}">${vl}</span><span class="chip ${i.approval === 'approved' ? 'ok' : i.approval === 'rejected' ? 'ng' : ''}">${i.approval}</span><span class="chip">${i.visibility}</span>
+    <div>${esc(i.statement)}</div><div class="sub">根拠：${i.evidence.slice(0, 4).join('、')}${i.evidence.length > 4 ? ` ほか${i.evidence.length - 4}件` : ''}</div>
+    ${(i.critic?.issues || []).map((x) => `<div class="issue ${x.level}">［${{ evidence: '根拠', contradiction: '矛盾', bias: '偏り', counter: '反証' }[x.type]}］${esc(x.message)}</div>`).join('')}
+    <div class="row"><button class="btn" data-ins="${i.id}" data-d="approved">承認</button>${i.critic?.contradictions?.length ? `<label class="sub"><input type="checkbox" data-ack="${i.id}">矛盾の指摘を確認した</label>` : ''}
+    <button class="btn" data-ins="${i.id}" data-d="rejected">却下</button><button class="btn danger" data-delins="${i.id}">削除</button></div></div>`;
+  }).join('')}
+  <h3>発言</h3>
+  ${Object.entries(byRec).map(([rid, us]) => `<div class="card"><div class="row"><b>${rid}</b><button class="btn danger" data-delrec="${rid}">この録音を削除</button></div>
+    ${us.map((u) => `<div style="border-top:1px solid var(--line);padding:6px 0"><span class="chip">${u.speakerType === 'self' ? '本人' : esc(u.speakerName)}</span><span class="chip">${u.recordedAt.slice(0, 16).replace('T', ' ')}Z</span>
+      ${u.status === 'quarantined' ? `<span class="chip ng">隔離：${u.flags.map((f) => f.label).join('・')}</span>` : ''}<span class="chip ${u.approval === 'approved' ? 'ok' : u.approval === 'rejected' ? 'ng' : ''}">${u.approval}</span><span class="chip">${u.visibility}</span>
+      <div>${u.textAvailable ? esc(u.original) : '<span class="sub">（原文は保存していません）</span>'}</div>
+      <div class="row">${u.speakerType === 'self' && u.status === 'active' ? `<button class="btn" data-utt="${u.id}" data-d="approved">承認</button><button class="btn" data-utt="${u.id}" data-d="rejected">却下</button>` : ''}<button class="btn danger" data-delutt="${u.id}">削除</button></div></div>`).join('')}</div>`).join('')}`;
+  $('#analyze').onclick = () => run(async () => { const r = await api('POST', '/api/analyze'); msg(`新しい抽出結果 ${r.added}件（全${r.total}件）`); renderReview(); });
+  $('#approveAll').onclick = () => run(async () => { for (const u of data.utterances) if (u.speakerType === 'self' && u.status === 'active' && u.approval === 'pending') await api('POST', '/api/approve', { kind: 'utterance', id: u.id, decision: 'approved' }); renderReview(); });
+  document.querySelectorAll('[data-utt]').forEach((b) => (b.onclick = () => run(async () => { await api('POST', '/api/approve', { kind: 'utterance', id: b.dataset.utt, decision: b.dataset.d }); renderReview(); })));
+  document.querySelectorAll('[data-ins]').forEach((b) => (b.onclick = () => run(async () => { await api('POST', '/api/approve', { kind: 'insight', id: b.dataset.ins, decision: b.dataset.d, acknowledge: !!document.querySelector(`[data-ack="${b.dataset.ins}"]`)?.checked }); renderReview(); })));
+  document.querySelectorAll('[data-delrec]').forEach((b) => (b.onclick = () => confirm(`${b.dataset.delrec} を削除します。元に戻せません。`) && run(async () => { const r = await api('DELETE', '/api/recordings/' + b.dataset.delrec, { reason: '本人による削除' }); msg(`削除：発言${r.deletedUtterances}件／抽出結果の削除${r.removed}件・承認やり直し${r.reset}件`); renderReview(); })));
+  document.querySelectorAll('[data-delutt]').forEach((b) => (b.onclick = () => confirm('この発言を削除します。') && run(async () => { await api('DELETE', '/api/utterances/' + b.dataset.delutt, {}); renderReview(); })));
+  document.querySelectorAll('[data-delins]').forEach((b) => (b.onclick = () => run(async () => { await api('DELETE', '/api/insights/' + b.dataset.delins); renderReview(); })));
+}
+
+function renderAsk() {
+  $('#ask').innerHTML = `<div class="card row"><input type="text" id="q" style="flex:1;min-width:220px" placeholder="例：宿題についてどう考えていますか"><button class="btn primary" id="go">質問する</button></div><div id="ans"></div>`;
+  const go = () => run(async () => {
+    const a = await api('POST', '/api/answer', { question: $('#q').value, mode: $('#mode').value });
+    $('#ans').innerHTML = `<div class="card sec-self"><b>本人の実践（${a.modeLabel}モード）</b><div class="sub">${esc(a.selfPracticeNote)}</div>
+      ${a.selfPractice.map((s) => `<div style="margin-top:8px"><span class="chip">${s.category || '発言'}</span>${esc(s.statement)}
+        ${s.citations.map((c) => `<div class="sub">録音ID ${c.recordingId}・${c.recordedAt}（${c.offset}）・${c.schoolLevel}：「${esc(c.original)}」</div>`).join('')}${s.citationCount > s.citations.length ? `<div class="sub">ほか${s.citationCount - s.citations.length}件の発言から集計</div>` : ''}</div>`).join('')}</div>
+      <div class="card sec-ext"><b>外部資料</b>${a.external.length ? a.external.map((e) => `<div>『${esc(e.title)}』${esc(e.publisher)}（${esc(e.year)}）<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a><div class="sub">${esc(e.excerpt)}</div></div>`).join('') : '<div class="sub">該当する外部資料はありません。</div>'}</div>
+      <div class="card sec-ai"><b>AIの提案</b><div>${esc(a.aiSuggestion.text)}</div><div class="sub">${esc(a.aiSuggestion.note)}</div></div>`;
+  });
+  $('#go').onclick = go;
+  $('#q').onkeydown = (e) => e.key === 'Enter' && go();
+}
+
+async function renderAdmin() {
+  try {
+    const [meta, audit] = await Promise.all([api('GET', '/api/metadata'), api('GET', '/api/audit')]);
+    $('#admin').innerHTML = `<div class="card"><b>録音のメタデータ（原文なし）</b><pre>${esc(JSON.stringify(meta, null, 1))}</pre></div><div class="card"><b>監査ログ（本文は記録しない）</b><pre>${esc(JSON.stringify(audit.slice(-40).reverse(), null, 1))}</pre></div>`;
+  } catch (e) { $('#admin').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+}
+init();
+</script>
+</body>
+</html>

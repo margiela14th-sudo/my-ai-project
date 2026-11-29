@@ -1,0 +1,17 @@
+{
+  "name": "eight-brain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "0→1LAB オンライン副担任 EIGHT BRAIN（MVP）：PLAUD録音の取込・Clone AI・Critic AI・本人承認・校種別知識検索",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "eval": "node eval/run.js",
+    "demo": "node scripts/demo.js",
+    "start": "node src/server.js"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "*"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "_note": "テスト用の外部資料（架空）。本番では運営が、発行者・資料名・年・URLを確認した資料だけを登録する。実在の資料の文言をここに作らない。",
+  "sources": [
+    { "id": "EXT-TEST-E01", "title": "（テスト用・架空）小学校算数 誤答を生かす授業の手引き", "publisher": "テスト教育研究会（架空）", "year": "2024", "url": "https://example.org/test/elementary-math", "schoolLevel": "elementary", "text": "算数の授業では、誤答を取り上げて考えの理由を比べる活動が、児童の説明する力を育てる手がかりになる。" },
+    { "id": "EXT-TEST-E02", "title": "（テスト用・架空）小学校 学級経営の基礎", "publisher": "テスト教育研究会（架空）", "year": "2023", "url": "https://example.org/test/elementary-class", "schoolLevel": "elementary", "text": "学級開きの時期は、児童が安心して発言できるルールづくりと、ペアでの短い対話の積み重ねが有効とされる。" },
+    { "id": "EXT-TEST-J01", "title": "（テスト用・架空）中学校数学 関数の指導資料", "publisher": "テスト数学教育会（架空）", "year": "2024", "url": "https://example.org/test/jh-function", "schoolLevel": "junior_high", "text": "一次関数の指導では、表・式・グラフを相互に関連づけ、変化の割合に着目させることが重要である。" },
+    { "id": "EXT-TEST-J02", "title": "（テスト用・架空）中学校 生成AI活用の留意点", "publisher": "テスト情報教育会（架空）", "year": "2025", "url": "https://example.org/test/jh-genai", "schoolLevel": "junior_high", "text": "生成AIの出力は誤りを含むことがあるため、教師が内容を確認してから授業で使う。生徒の思考の過程が残る使い方を工夫する。" },
+    { "id": "EXT-TEST-C01", "title": "（テスト用・架空）オンラインでの伝え方ガイド", "publisher": "テスト研修センター（架空）", "year": "2025", "url": "https://example.org/test/online-talk", "schoolLevel": "common", "text": "オンライン配信では、問いを一つに絞り、話す時間を短く区切ると、参加者が考える時間を確保しやすい。" }
+  ]
+}

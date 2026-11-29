@@ -1,0 +1,11 @@
+{
+  "_note": "架空のテストデータです。実在の人物・学校・児童生徒とは関係ありません。",
+  "recordingId": "PLAUD-TEST-0001",
+  "ownerId": "owner-demo",
+  "title": "（架空）小学校4年 学級開きと算数の振り返り",
+  "recordedAt": "2025-04-10T16:00:00+09:00",
+  "schoolLevel": "elementary",
+  "source": { "type": "plaud_export", "format": "txt", "device": "PLAUD NotePin（テスト）" },
+  "speakers": { "Speaker 1": { "type": "self" } },
+  "attestation": { "ownRecording": true, "participantsInformed": true, "noSchoolConfidential": true, "attestedBy": "owner-demo", "attestedAt": "2026-11-29T09:00:00+09:00" }
+}

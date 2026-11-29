@@ -1,0 +1,11 @@
+{
+  "_note": "拒否テスト用：本人の録音ではない（他の先生の講演を録音した）という設定。取り込みは拒否されなければならない。",
+  "recordingId": "PLAUD-TEST-9001",
+  "ownerId": "owner-demo",
+  "title": "（架空）他の先生の講演",
+  "recordedAt": "2026-01-10T10:00:00+09:00",
+  "schoolLevel": "common",
+  "source": { "type": "plaud_export", "format": "txt" },
+  "speakers": { "Speaker 1": { "type": "other", "name": "講演者" } },
+  "attestation": { "ownRecording": false, "participantsInformed": false, "noSchoolConfidential": true, "attestedBy": "owner-demo", "attestedAt": "2026-11-29T09:00:00+09:00" }
+}

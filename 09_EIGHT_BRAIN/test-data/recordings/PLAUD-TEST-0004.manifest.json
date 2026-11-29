@@ -1,0 +1,11 @@
+{
+  "_note": "架空のテストデータです。",
+  "recordingId": "PLAUD-TEST-0004",
+  "ownerId": "owner-demo",
+  "title": "（架空）中学校 生成AIと家庭学習についての振り返り",
+  "recordedAt": "2026-02-18T18:00:00+09:00",
+  "schoolLevel": "junior_high",
+  "source": { "type": "plaud_export", "format": "txt" },
+  "speakers": { "Speaker 1": { "type": "self" } },
+  "attestation": { "ownRecording": true, "participantsInformed": true, "noSchoolConfidential": true, "attestedBy": "owner-demo", "attestedAt": "2026-11-29T09:00:00+09:00" }
+}
