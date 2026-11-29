@@ -1,0 +1,6 @@
+date,campaign,stage,count,revenue_jpy,measurement,note
+2026-11-28,your-campaign,link_click,24,,measured,LPのアクセス解析（utm_campaign=your-campaign）
+2026-11-28,your-campaign,material_download,9,,measured,教材配布フォームの送信数
+2026-11-28,your-campaign,line_signup,5,,measured,LINE公式アカウントの流入経路別 友だち追加数
+2026-11-28,your-campaign,member_signup,1,,measured,会員システムの申込記録
+2026-11-28,your-campaign,purchase,1,2980,measured,決済記録（手入力）
