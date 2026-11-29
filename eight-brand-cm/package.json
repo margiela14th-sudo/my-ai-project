@@ -1,0 +1,16 @@
+{
+  "name": "eight-brand-cm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "エイト先生 ブランドCM（Instagram カルーセル 4:5 ／ リール 9:16）の制作システム",
+  "type": "module",
+  "scripts": {
+    "preview": "node scripts/server.mjs",
+    "export": "node scripts/export.mjs",
+    "test": "node scripts/export.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  },
+  "license": "UNLICENSED"
+}
