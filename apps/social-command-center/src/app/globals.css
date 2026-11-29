@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #071226;
+  --color-navy-900: #0b1b36;
+  --color-navy-800: #12284d;
+  --color-navy-700: #1b3766;
+  --color-navy-600: #2a4a80;
+  --color-navy-100: #e3e9f4;
+  --color-navy-50: #f1f4fa;
+  --color-gold-600: #a8842a;
+  --color-gold-500: #c9a23a;
+  --color-gold-400: #ddb956;
+  --color-gold-300: #ebd28a;
+  --color-gold-100: #f8efd3;
+  --color-ivory: #f6f4ee;
+  --color-up: #0f7a4a;
+  --color-down: #b3261e;
+  --font-sans: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-ivory);
+  color: var(--color-navy-900);
+  font-feature-settings: "palt";
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* 未取得は 0 と見間違えないよう、斜体・灰色・点線の下線にする */
+.unobtained {
+  color: #6b7280;
+  font-style: italic;
+  font-weight: 500;
+  text-decoration: underline dotted #9ca3af;
+  text-underline-offset: 3px;
+}
+
+.input {
+  @apply w-full rounded-lg border border-navy-100 bg-white px-3 py-2.5 text-base text-navy-900 outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-300;
+}
+.label {
+  @apply mb-1 block text-xs font-bold tracking-wide text-navy-700;
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-4 text-sm font-bold transition disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-navy-800 text-gold-300 hover:bg-navy-700;
+}
+@utility btn-gold {
+  @apply btn bg-gold-500 text-navy-950 hover:bg-gold-400;
+}
+@utility btn-ghost {
+  @apply btn border border-navy-100 bg-white text-navy-800 hover:bg-navy-50;
+}
+.table-wrap {
+  @apply -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0;
+}
+.tbl {
+  @apply w-full border-collapse text-sm;
+}
+.tbl th {
+  @apply whitespace-nowrap border-b border-navy-100 bg-navy-50 px-3 py-2 text-left text-xs font-bold text-navy-700;
+}
+.tbl td {
+  @apply whitespace-nowrap border-b border-navy-50 px-3 py-2;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
