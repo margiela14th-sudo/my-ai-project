@@ -49,6 +49,7 @@ async function setup(page, o) {
 }
 
 async function exportCase(name, o, url) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
   const { browser, page, requests, errors } = await h.open(url, o.offline ? {} : undefined);
   if (o.offline) await page.context().setOffline(true);
   try {
@@ -60,7 +61,8 @@ async function exportCase(name, o, url) {
     const ext = path.extname(file).slice(1);
     const W = o.quality === '1080' ? 1920 : 1280, H = o.quality === '1080' ? 1080 : 720;
     const codecOk = ext === 'mp4' ? /mp4/.test(p.format) && p.video.codec === 'h264' : /webm|matroska/.test(p.format) && /vp8|vp9/.test(p.video.codec);
-    const midStd = frameStd(file, expected / 2);
+    // 字幕カード（黒地に白文字）や暗転に当たることがあるので、25%・50%・75% の最大で判定
+    const midStd = Math.max(...[0.25, 0.5, 0.75].map(r => frameStd(file, expected * r)));
     const checks = {
       file: path.basename(file), suggested, expected: +expected.toFixed(2), duration: p.duration && +p.duration.toFixed(2),
       res: p.video.width + 'x' + p.video.height, codec: p.video.codec + (p.audio ? '+' + p.audio.codec : ''), fps: p.video.fps,
@@ -225,10 +227,12 @@ function serve(dir) {
 
 (async () => {
   const t0 = Date.now();
-  await loadTests();
-  await previewAndResetTest();
-  await responsiveTest();
-  await cancelTest();
+  if (!process.env.ONLY) {
+    await loadTests();
+    await previewAndResetTest();
+    await responsiveTest();
+    await cancelTest();
+  }
 
   // 書き出し（実時間）
   const designs = ['emotional', 'fresh', 'trailer', 'pop', 'simple'];
