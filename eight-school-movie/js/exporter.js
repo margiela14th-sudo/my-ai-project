@@ -153,6 +153,10 @@
       ac = new (root.AudioContext || root.webkitAudioContext)();
       if (ac.state === 'suspended') await ac.resume();
       const dest = ac.createMediaStreamDestination();
+      // 無音を常に流しておく（音声データが届くまで録画が始まらないブラウザがあるため）
+      const keep = ac.createConstantSource();
+      const mute = ac.createGain(); mute.gain.value = 0;
+      keep.connect(mute).connect(dest); keep.start();
       o.bgm._dest = dest;
       dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
     }
@@ -173,7 +177,8 @@
       if (ac) ac.close();
     };
 
-    const started = new Promise(r => { rec.onstart = r; });
+    // start イベントを待つ（来ない環境でも 1.5 秒で先へ進む）
+    const started = new Promise(r => { rec.onstart = r; setTimeout(r, 1500); });
     rec.start(1000);
     await started;
     const t0 = performance.now();
