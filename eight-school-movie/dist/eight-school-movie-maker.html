@@ -733,8 +733,9 @@ window.EIGHT_CONFIG = {
   }
 
   function fmt(sec) {
-    if (sec < 60) return Math.round(sec) + '秒';
-    const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    sec = Math.round(sec);
+    if (sec < 60) return sec + '秒';
+    const m = Math.floor(sec / 60), s = sec % 60;
     return s ? m + '分' + s + '秒' : m + '分';
   }
 
@@ -2200,6 +2201,10 @@ window.EIGHT_CONFIG = {
       ac = new (root.AudioContext || root.webkitAudioContext)();
       if (ac.state === 'suspended') await ac.resume();
       const dest = ac.createMediaStreamDestination();
+      // 無音を常に流しておく（音声データが届くまで録画が始まらないブラウザがあるため）
+      const keep = ac.createConstantSource();
+      const mute = ac.createGain(); mute.gain.value = 0;
+      keep.connect(mute).connect(dest); keep.start();
       o.bgm._dest = dest;
       dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
     }
@@ -2220,13 +2225,14 @@ window.EIGHT_CONFIG = {
       if (ac) ac.close();
     };
 
-    const started = new Promise(r => { rec.onstart = r; });
+    // start イベントを待つ（来ない環境でも 1.5 秒で先へ進む）
+    const started = new Promise(r => { rec.onstart = r; setTimeout(r, 1500); });
     rec.start(1000);
     await started;
     const t0 = performance.now();
     if (hasAudio) bgmHandle = o.bgm.schedule(ac, o.bgm._dest, 0, D, ac.currentTime);
 
-    let frames = 0, slow = 0, lastTick = t0, done = false, lastPrefetch = -1;
+    let frames = 0, slow = 0, lastTick = t0, done = false, lastPrefetch = -1, drawError = null;
     const finish = new Promise(resolve => {
       const tick = () => {
         if (done) return;
@@ -2236,7 +2242,11 @@ window.EIGHT_CONFIG = {
         if (now - lastTick > 1000 / fps * 1.8) slow++;
         lastTick = now;
         const tt = Math.min(t, D);
-        o.draw(ctx, W, H, tt);
+        try {
+          o.draw(ctx, W, H, tt);
+        } catch (e) { // 描画で問題が起きたら、止まったままにせず失敗として終える
+          drawError = e; done = true; resolve(); return;
+        }
         frames++;
         if (Math.floor(tt) !== lastPrefetch) { lastPrefetch = Math.floor(tt); o.prepare(tt, 6); }
         if (o.onProgress) o.onProgress({ t: tt, duration: D, elapsed: t, fps: frames / Math.max(0.001, t), status: '録画しています…' });
@@ -2248,6 +2258,7 @@ window.EIGHT_CONFIG = {
     if (rec.state !== 'inactive') rec.stop();
     try { await stopped; } finally { cleanup(); }
     if (cancelled) return null;
+    if (drawError) throw new Error('動画の描画中に問題が発生しました（' + (drawError.message || drawError) + '）。');
 
     const elapsed = (performance.now() - t0) / 1000;
     let blob = new Blob(chunks, { type: fmt.mime.split(';')[0] });
@@ -2685,7 +2696,7 @@ window.EIGHT_CONFIG = {
       else toast('このブラウザでは全画面表示が使えません。');
     });
     images.onCacheUpdate = () => {
-      if (playing || redrawQueued) return;
+      if (playing || redrawQueued || exporting) return;
       redrawQueued = true;
       requestAnimationFrame(() => { redrawQueued = false; draw(); });
     };
@@ -2779,9 +2790,9 @@ window.EIGHT_CONFIG = {
     if (!result) { toast('書き出しをキャンセルしました。'); return; }
     const url = URL.createObjectURL(result.blob);
     state.resultUrl = url;
-    const safe = (texts().title || '思い出動画').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30);
-    const d = new Date();
-    const name = '思い出動画_' + safe + '_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.' + result.ext;
+    // ファイル名は半角英数字にする（日本語名は一部のブラウザで無視され、拡張子が付かないことがあるため）
+    const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    const name = 'omoide-movie_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.' + result.ext;
     const a = el('a', { href: url, download: name, class: 'btn btn-primary btn-lg', text: '動画ファイルをもう一度保存' });
     box.hidden = false;
     box.innerHTML = '<h4>動画ができました</h4><p>ダウンロードフォルダに保存されました。保存されない場合は下のボタンを押してください。</p>' +

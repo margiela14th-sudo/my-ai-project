@@ -35,8 +35,9 @@
   }
 
   function fmt(sec) {
-    if (sec < 60) return Math.round(sec) + '秒';
-    const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    sec = Math.round(sec);
+    if (sec < 60) return sec + '秒';
+    const m = Math.floor(sec / 60), s = sec % 60;
     return s ? m + '分' + s + '秒' : m + '分';
   }
 

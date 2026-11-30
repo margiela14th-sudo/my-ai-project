@@ -153,6 +153,10 @@
       ac = new (root.AudioContext || root.webkitAudioContext)();
       if (ac.state === 'suspended') await ac.resume();
       const dest = ac.createMediaStreamDestination();
+      // 無音を常に流しておく（音声データが届くまで録画が始まらないブラウザがあるため）
+      const keep = ac.createConstantSource();
+      const mute = ac.createGain(); mute.gain.value = 0;
+      keep.connect(mute).connect(dest); keep.start();
       o.bgm._dest = dest;
       dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
     }
@@ -173,13 +177,14 @@
       if (ac) ac.close();
     };
 
-    const started = new Promise(r => { rec.onstart = r; });
+    // start イベントを待つ（来ない環境でも 1.5 秒で先へ進む）
+    const started = new Promise(r => { rec.onstart = r; setTimeout(r, 1500); });
     rec.start(1000);
     await started;
     const t0 = performance.now();
     if (hasAudio) bgmHandle = o.bgm.schedule(ac, o.bgm._dest, 0, D, ac.currentTime);
 
-    let frames = 0, slow = 0, lastTick = t0, done = false, lastPrefetch = -1;
+    let frames = 0, slow = 0, lastTick = t0, done = false, lastPrefetch = -1, drawError = null;
     const finish = new Promise(resolve => {
       const tick = () => {
         if (done) return;
@@ -189,7 +194,11 @@
         if (now - lastTick > 1000 / fps * 1.8) slow++;
         lastTick = now;
         const tt = Math.min(t, D);
-        o.draw(ctx, W, H, tt);
+        try {
+          o.draw(ctx, W, H, tt);
+        } catch (e) { // 描画で問題が起きたら、止まったままにせず失敗として終える
+          drawError = e; done = true; resolve(); return;
+        }
         frames++;
         if (Math.floor(tt) !== lastPrefetch) { lastPrefetch = Math.floor(tt); o.prepare(tt, 6); }
         if (o.onProgress) o.onProgress({ t: tt, duration: D, elapsed: t, fps: frames / Math.max(0.001, t), status: '録画しています…' });
@@ -201,6 +210,7 @@
     if (rec.state !== 'inactive') rec.stop();
     try { await stopped; } finally { cleanup(); }
     if (cancelled) return null;
+    if (drawError) throw new Error('動画の描画中に問題が発生しました（' + (drawError.message || drawError) + '）。');
 
     const elapsed = (performance.now() - t0) / 1000;
     let blob = new Blob(chunks, { type: fmt.mime.split(';')[0] });

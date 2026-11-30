@@ -418,7 +418,7 @@
       else toast('このブラウザでは全画面表示が使えません。');
     });
     images.onCacheUpdate = () => {
-      if (playing || redrawQueued) return;
+      if (playing || redrawQueued || exporting) return;
       redrawQueued = true;
       requestAnimationFrame(() => { redrawQueued = false; draw(); });
     };
@@ -512,9 +512,9 @@
     if (!result) { toast('書き出しをキャンセルしました。'); return; }
     const url = URL.createObjectURL(result.blob);
     state.resultUrl = url;
-    const safe = (texts().title || '思い出動画').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30);
-    const d = new Date();
-    const name = '思い出動画_' + safe + '_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.' + result.ext;
+    // ファイル名は半角英数字にする（日本語名は一部のブラウザで無視され、拡張子が付かないことがあるため）
+    const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    const name = 'omoide-movie_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.' + result.ext;
     const a = el('a', { href: url, download: name, class: 'btn btn-primary btn-lg', text: '動画ファイルをもう一度保存' });
     box.hidden = false;
     box.innerHTML = '<h4>動画ができました</h4><p>ダウンロードフォルダに保存されました。保存されない場合は下のボタンを押してください。</p>' +
