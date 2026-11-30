@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 外部への通信を禁止（connect-src 'none'）。写真・音楽・動画は端末の外へ送られません -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src blob:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>エイト先生の思い出動画メーカー</title>
+<meta name="description" content="写真を入れるだけ。学校の思い出が、一本の映画になる。">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <img class="brand-mark" src="assets/icon.svg" alt="" width="44" height="44">
+      <div>
+        <div class="brand-tools">EIGHT TEACHER TOOLS</div>
+        <h1 class="brand-title">エイト先生の思い出動画メーカー</h1>
+        <div class="brand-en">EIGHT SCHOOL MOVIE MAKER <span class="ver">Ver.1.0</span></div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-ghost" id="resetBtn" title="読み込んだ写真・音楽をすべて消して、最初からやり直します">最初からやり直す</button>
+  </div>
+  <div class="hero">
+    <div class="wrap">
+      <p class="catch">写真を入れるだけ。<br class="sp">学校の思い出が、一本の映画になる。</p>
+      <p class="privacy" id="privacyNote"><span class="lock" aria-hidden="true"></span>写真・音楽・動画の編集処理は、お使いの端末内で行われます。<br class="sp">学校の個人情報の取り扱いのきまりに従ってご利用ください。</p>
+    </div>
+  </div>
+  <nav class="stepper" aria-label="手順">
+    <ol class="wrap">
+      <li><a href="#step1"><b>1</b><span>用途</span></a></li>
+      <li><a href="#step2"><b>2</b><span>写真</span></a></li>
+      <li><a href="#step3"><b>3</b><span>デザイン</span></a></li>
+      <li><a href="#step4"><b>4</b><span>設定</span></a></li>
+      <li><a href="#step5"><b>5</b><span>保存</span></a></li>
+    </ol>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- STEP 1 -->
+  <section class="card step" id="step1">
+    <h2><span class="num">STEP 1</span>動画の用途を選ぶ</h2>
+    <p class="lead">選んだ用途に合わせて、タイトルや言葉が自動で入ります（あとで自由に変えられます）。</p>
+    <div id="occasionList" class="occasions"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card step" id="step2">
+    <h2><span class="num">STEP 2</span>写真を追加する</h2>
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="写真を選ぶ">
+      <div class="dz-icon" aria-hidden="true"></div>
+      <p class="dz-main">ここに写真をドラッグ＆ドロップ</p>
+      <p class="dz-sub">または</p>
+      <span class="btn btn-primary btn-lg">写真を選ぶ</span>
+      <p class="dz-note">JPEG・PNG・WebP／最大100枚。元の写真ファイルは変更されません。</p>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
+    </div>
+    <div class="progress-line" id="loadProgress" hidden>
+      <div class="bar"><i></i></div><span class="label"></span>
+    </div>
+    <div class="alerts" id="loadErrors"></div>
+    <div class="photo-tools" id="photoTools" hidden>
+      <div class="count"><b id="photoCount">0</b> 枚</div>
+      <div class="sorts" role="group" aria-label="並べ替え">
+        <span class="muted">並べ替え：</span>
+        <button type="button" class="btn btn-sm" data-sort="name">ファイル名順</button>
+        <button type="button" class="btn btn-sm" data-sort="load">読み込み順</button>
+        <button type="button" class="btn btn-sm" data-sort="date">撮影日時順</button>
+      </div>
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-sm" id="addMoreBtn">＋ 写真を追加</button>
+      <button type="button" class="btn btn-sm btn-danger-ghost" id="clearPhotosBtn">すべて削除</button>
+    </div>
+    <p class="hint" id="reorderHint" hidden>写真をドラッグすると順番を入れかえられます（◀ ▶ ボタンでも動かせます）。</p>
+    <ol class="photo-grid" id="photoGrid"></ol>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card step" id="step3">
+    <h2><span class="num">STEP 3</span>デザインを選ぶ</h2>
+    <div id="designList" class="designs"></div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="card step" id="step4">
+    <h2><span class="num">STEP 4</span>動画の設定</h2>
+    <div class="form-grid">
+      <div class="field wide">
+        <label for="titleInput">タイトル</label>
+        <input type="text" id="titleInput" maxlength="40" autocomplete="off">
+        <div class="chips" id="titleChips"></div>
+      </div>
+      <div class="field wide">
+        <label for="subtitleInput">サブタイトル <small>（空欄でもOK）</small></label>
+        <input type="text" id="subtitleInput" maxlength="40" autocomplete="off">
+        <div class="chips" id="subtitleChips"></div>
+      </div>
+
+      <div class="field wide">
+        <span class="label">動画の長さ</span>
+        <div class="seg-buttons" id="durationButtons" role="radiogroup" aria-label="動画の長さ"></div>
+        <div class="plan" id="planInfo"></div>
+        <div class="alerts" id="planWarnings"></div>
+      </div>
+
+      <div class="field">
+        <span class="label">BGM（音楽）</span>
+        <div class="bgm-box">
+          <div class="bgm-name" id="bgmName">BGMなし</div>
+          <div class="bgm-actions">
+            <button type="button" class="btn btn-sm" id="bgmPick">音楽ファイルを選ぶ</button>
+            <button type="button" class="btn btn-sm btn-danger-ghost" id="bgmClear" hidden>BGMなしにする</button>
+          </div>
+          <input type="file" id="bgmInput" accept="audio/*,.mp3,.wav,.m4a,.aac" hidden>
+          <label class="range-row" id="bgmVolRow" hidden>音量
+            <input type="range" id="bgmVolume" min="0" max="100" value="80"><output id="bgmVolumeOut">80</output>
+          </label>
+          <p class="note">著作権のある市販の曲は、学校での上映・配布が認められているか確認してからお使いください。使用許諾を確認した音源（フリー音源など）をおすすめします。</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">画質</span>
+        <div class="seg-buttons" role="radiogroup" aria-label="画質">
+          <label class="seg"><input type="radio" name="quality" value="720" checked><span>標準画質<small>1280×720</small></span></label>
+          <label class="seg"><input type="radio" name="quality" value="1080"><span>高画質<small>1920×1080</small></span></label>
+        </div>
+        <p class="note">古いパソコンでは「標準画質」がおすすめです。</p>
+      </div>
+
+      <div class="field wide">
+        <label class="check"><input type="checkbox" id="endingOn" checked> エンディングを入れる</label>
+        <textarea id="endingInput" rows="2" maxlength="80" aria-label="エンディングメッセージ"></textarea>
+        <div class="chips" id="endingChips"></div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>詳細設定（必要なときだけ）</summary>
+      <div class="form-grid">
+        <div class="field">
+          <label for="yearInput">年度</label>
+          <input type="text" id="yearInput" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="eventInput">学期・行事名</label>
+          <input type="text" id="eventInput" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="schoolInput">学校名 <small>（任意）</small></label>
+          <input type="text" id="schoolInput" maxlength="30" placeholder="例：○○中学校">
+        </div>
+        <div class="field">
+          <label for="classInput">学級名・学年名・団体名 <small>（任意）</small></label>
+          <input type="text" id="classInput" maxlength="30" placeholder="例：2年1組／生徒会">
+        </div>
+        <div class="field wide">
+          <label for="captionInput">テロップ（写真の上に出る言葉）<small>1行に1つ。空にするとテロップなし</small></label>
+          <textarea id="captionInput" rows="4"></textarea>
+          <div class="chips" id="captionChips"></div>
+        </div>
+        <div class="field">
+          <span class="label">写真の見せ方</span>
+          <div class="seg-buttons" role="radiogroup" aria-label="写真の見せ方">
+            <label class="seg"><input type="radio" name="fit" value="contain" checked><span>写真全体を表示<small>見切れなし</small></span></label>
+            <label class="seg"><input type="radio" name="fit" value="cover"><span>画面いっぱい<small>上下・左右を少し切る</small></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">オープニング</span>
+          <label class="check"><input type="checkbox" id="openingOn" checked> タイトル画面を入れる</label>
+        </div>
+        <div class="field wide" id="bgmAdvanced" hidden>
+          <span class="label">BGM の詳細</span>
+          <label class="range-row">曲の開始位置
+            <input type="range" id="bgmOffset" min="0" max="100" step="0.5" value="0"><output id="bgmOffsetOut">0:00</output>
+          </label>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="bgmFadeIn" checked> はじめにフェードイン</label>
+            <label class="check"><input type="checkbox" id="bgmFadeOut" checked> 終わりにフェードアウト</label>
+            <label class="check"><input type="checkbox" id="bgmLoop" checked> 曲が短いときはくり返す</label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">保存形式</span>
+          <div class="seg-buttons" role="radiogroup" aria-label="保存形式">
+            <label class="seg"><input type="radio" name="format" value="auto" checked><span>自動<small>MP4を優先</small></span></label>
+            <label class="seg"><input type="radio" name="format" value="webm"><span>WebM<small>Chrome向け</small></span></label>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="card step" id="step5">
+    <h2><span class="num">STEP 5</span>プレビューして保存する</h2>
+    <div class="player" id="player">
+      <div class="screen" id="screen">
+        <canvas id="previewCanvas" width="1280" height="720" aria-label="動画のプレビュー"></canvas>
+        <button type="button" class="big-play" id="bigPlay" aria-label="再生">▶</button>
+      </div>
+      <div class="controls">
+        <button type="button" class="ctrl" id="playBtn" aria-label="再生">▶</button>
+        <button type="button" class="ctrl" id="restartBtn" aria-label="最初から再生" title="最初から">⟲</button>
+        <span class="time"><span id="curTime">0:00</span> / <span id="totalTime">0:00</span></span>
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="再生位置">
+        <label class="vol" title="プレビューの音量">🔈<input type="range" id="previewVol" min="0" max="100" value="80" aria-label="プレビューの音量"></label>
+        <button type="button" class="ctrl" id="fullBtn" aria-label="全画面表示" title="全画面">⛶</button>
+      </div>
+    </div>
+    <div class="export-box">
+      <div class="format-info" id="formatInfo"></div>
+      <button type="button" class="btn btn-gold btn-xl" id="exportBtn">動画を保存する</button>
+      <p class="note" id="exportNote">動画は再生しながら録画するため、<b>動画の長さと同じくらいの時間</b>がかかります（3分の動画なら3分以上）。書き出し中はこの画面を開いたままにしてください。動画の書き出しはパソコンでのご利用をおすすめします。</p>
+      <div class="result" id="exportResult" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+  <div class="modal-box">
+    <h3 id="exportTitle">動画を書き出しています</h3>
+    <canvas id="exportCanvas" class="export-canvas"></canvas>
+    <div class="bar big"><i id="exportBar"></i></div>
+    <div class="export-stats">
+      <span>進み具合 <b id="exportPct">0%</b></span>
+      <span>経過時間 <b id="exportElapsed">0:00</b></span>
+      <span>動画の長さ <b id="exportTotal">0:00</b></span>
+    </div>
+    <p class="status" id="exportStatus">準備しています…</p>
+    <p class="note" id="exportWarn" hidden></p>
+    <button type="button" class="btn" id="cancelExport">キャンセル</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="message">学び続ける人を、応援します。</p>
+    <p class="eight">EIGHT</p>
+    <p class="links" id="socialLinks" hidden></p>
+    <p class="small">EIGHT TEACHER TOOLS ／ エイト先生の思い出動画メーカー Ver.1.0<br>登録不要・無料。写真・音楽・動画はインターネットに送信されません。</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/image-manager.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/exporter.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

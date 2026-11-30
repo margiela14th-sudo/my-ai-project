@@ -7,6 +7,10 @@
 
 編集を始めるときにここへ記入し、終わったら消す。
 
+## 別プロジェクト：エイト先生の思い出動画メーカー（2026-11-30 Claude Code）
+- フォルダ `eight-school-movie/`（研究発表の資料とは独立。研究ファイルは変更していない）
+- ルールは `eight-school-movie/CLAUDE.md`・`AGENTS.md`、状況は `eight-school-movie/docs/`（仕様書・テスト結果・改善項目）
+
 ## 次のチャットへの引き継ぎ（2026-11-24 Claude Code、第7版まで完了）
 
 ### 最初にすること

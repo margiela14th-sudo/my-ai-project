@@ -1,0 +1,14 @@
+{
+  "name": "eight-school-movie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "エイト先生の思い出動画メーカー（EIGHT SCHOOL MOVIE MAKER）— ブラウザだけで動く学校行事の思い出動画作成アプリ",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node tests/make-fixtures.js && node tests/e2e.js",
+    "build": "node tools/build-single.js",
+    "frames": "node tests/render-frames.js"
+  },
+  "devDependencies": {}
+}
