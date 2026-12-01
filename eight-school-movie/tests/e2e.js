@@ -190,6 +190,7 @@ async function cancelTest() {
   await h.addPhotos(page, h.photoFiles(5));
   let downloaded = false;
   page.on('download', () => { downloaded = true; });
+  await h.openExport(page);
   await page.click('#exportBtn');
   await page.waitForTimeout(4000);
   const pct = await page.textContent('#exportPct');

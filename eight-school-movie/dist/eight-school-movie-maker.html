@@ -213,6 +213,28 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
 .result dt { color: var(--muted); }
 .result dd { margin: 0; }
 
+/* ── 上映 ── */
+.sub-catch { margin: -4px 0 12px; color: #dfe6ef; font-size: 15px; }
+.theater-start { text-align: center; background: var(--navy-soft); border-radius: 12px; padding: 22px 16px; margin-bottom: 20px; }
+.theater-opts { margin-top: 12px; }
+.sub-h { font-size: 16px; color: var(--navy); margin: 0 0 8px; }
+.theater { position: fixed; inset: 0; background: #000; z-index: 80; display: grid; place-items: center; }
+.theater canvas { width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); display: block; }
+.theater.idle { cursor: none; }
+.theater.idle .th-bar { opacity: 0; pointer-events: none; }
+.th-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.75)); color: #fff; transition: opacity .4s; flex-wrap: wrap; }
+.th-bar input[type=range] { flex: 1; min-width: 120px; accent-color: var(--gold); }
+.th-close { width: auto; padding: 0 14px; }
+.th-wait { position: absolute; color: #fff; font-size: 22px; }
+.th-end { position: absolute; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.export-section > summary { cursor: pointer; font-size: 20px; font-weight: 700; color: var(--navy); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; list-style: none; }
+.export-section > summary::-webkit-details-marker { display: none; }
+.export-section > summary::after { content: "＋ ひらく"; margin-left: auto; font-size: 13px; color: var(--muted); }
+.export-section[open] > summary::after { content: "－ とじる"; }
+.export-section > summary small { font-size: 14px; }
+.num.opt { font-size: 13px; letter-spacing: .1em; background: #fff; color: var(--navy); border: 1.5px solid var(--navy); padding: 2px 12px; border-radius: 999px; }
+.export-section .lead { margin-top: 12px; }
+
 /* ── 書き出し中 ── */
 .modal { position: fixed; inset: 0; background: rgba(10, 18, 28, .72); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .modal-box { background: #fff; border-radius: 16px; padding: 24px; width: min(640px, 100%); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
@@ -273,6 +295,7 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
   <div class="hero">
     <div class="wrap">
       <p class="catch">写真を入れるだけ。<br class="sp">学校の思い出が、一本の映画になる。</p>
+      <p class="sub-catch">動画ファイルを作らずに、ブラウザでそのまま全画面上映できます。</p>
       <p class="privacy" id="privacyNote"><span class="lock" aria-hidden="true"></span>写真・音楽・動画の編集処理は、お使いの端末内で行われます。<br class="sp">学校の個人情報の取り扱いのきまりに従ってご利用ください。</p>
     </div>
   </div>
@@ -282,7 +305,7 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
       <li><a href="#step2"><b>2</b><span>写真</span></a></li>
       <li><a href="#step3"><b>3</b><span>デザイン</span></a></li>
       <li><a href="#step4"><b>4</b><span>設定</span></a></li>
-      <li><a href="#step5"><b>5</b><span>保存</span></a></li>
+      <li><a href="#step5"><b>5</b><span>上映</span></a></li>
     </ol>
   </nav>
 </header>
@@ -443,12 +466,21 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
     </details>
   </section>
 
-  <!-- STEP 5 -->
+  <!-- STEP 5：上映（メイン） -->
   <section class="card step" id="step5">
-    <h2><span class="num">STEP 5</span>プレビューして保存する</h2>
+    <h2><span class="num">STEP 5</span>上映する</h2>
+    <p class="lead">動画ファイルを作らずに、このままブラウザで上映できます。プロジェクターや大型モニターにつないで「全画面で上映する」を押してください。</p>
+    <div class="theater-start">
+      <button type="button" class="btn btn-gold btn-xl" id="theaterBtn">▶ 全画面で上映する</button>
+      <div class="theater-opts">
+        <label class="check"><input type="checkbox" id="loopOn"> くり返し上映する（文化祭の展示などに）</label>
+      </div>
+      <p class="note">上映中の操作：<b>スペース</b>＝一時停止／再開、<b>←→</b>＝10秒もどる／すすむ、<b>Esc</b>＝上映を終わる。マウスを動かすと操作ボタンが出ます。</p>
+    </div>
+    <h3 class="sub-h">プレビュー（確認用）</h3>
     <div class="player" id="player">
       <div class="screen" id="screen">
-        <canvas id="previewCanvas" width="1280" height="720" aria-label="動画のプレビュー"></canvas>
+        <canvas id="previewCanvas" width="1280" height="720" aria-label="映像のプレビュー"></canvas>
         <button type="button" class="big-play" id="bigPlay" aria-label="再生">▶</button>
       </div>
       <div class="controls">
@@ -456,17 +488,23 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
         <button type="button" class="ctrl" id="restartBtn" aria-label="最初から再生" title="最初から">⟲</button>
         <span class="time"><span id="curTime">0:00</span> / <span id="totalTime">0:00</span></span>
         <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="再生位置">
-        <label class="vol" title="プレビューの音量">🔈<input type="range" id="previewVol" min="0" max="100" value="80" aria-label="プレビューの音量"></label>
-        <button type="button" class="ctrl" id="fullBtn" aria-label="全画面表示" title="全画面">⛶</button>
+        <label class="vol" title="音量">🔈<input type="range" id="previewVol" min="0" max="100" value="80" aria-label="音量"></label>
+        <button type="button" class="ctrl" id="fullBtn" aria-label="全画面で上映" title="全画面で上映">⛶</button>
       </div>
     </div>
+  </section>
+
+  <!-- オプション：動画ファイル保存（必要な方だけ） -->
+  <details class="card step export-section" id="exportSection">
+    <summary><span class="num opt">オプション</span>動画ファイルとして保存する<small>（必要な方だけ）</small></summary>
+    <p class="lead">上映だけなら保存は必要ありません。ほかの先生に渡したい・USB でテレビ再生したい、などのときに使います。</p>
     <div class="export-box">
       <div class="format-info" id="formatInfo"></div>
-      <button type="button" class="btn btn-gold btn-xl" id="exportBtn">動画を保存する</button>
-      <p class="note" id="exportNote">動画は再生しながら録画するため、<b>動画の長さと同じくらいの時間</b>がかかります（3分の動画なら3分以上）。書き出し中はこの画面を開いたままにしてください。動画の書き出しはパソコンでのご利用をおすすめします。</p>
+      <button type="button" class="btn btn-primary btn-lg" id="exportBtn">動画ファイルを保存する</button>
+      <p class="note" id="exportNote">再生しながら録画するため、<b>映像の長さと同じくらいの時間</b>がかかります（3分なら3分以上）。保存中はこの画面を開いたままにしてください。パソコンでのご利用をおすすめします。</p>
       <div class="result" id="exportResult" hidden></div>
     </div>
-  </section>
+  </details>
 </main>
 
 <div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="exportTitle">
@@ -482,6 +520,22 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
     <p class="status" id="exportStatus">準備しています…</p>
     <p class="note" id="exportWarn" hidden></p>
     <button type="button" class="btn" id="cancelExport">キャンセル</button>
+  </div>
+</div>
+
+<div class="theater" id="theater" hidden role="dialog" aria-label="上映画面">
+  <canvas id="theaterCanvas" width="1920" height="1080"></canvas>
+  <div class="th-wait" id="thWait" hidden>準備しています…</div>
+  <div class="th-end" id="thEnd" hidden>
+    <button type="button" class="btn btn-gold btn-lg" id="thAgain">もう一度上映する</button>
+    <button type="button" class="btn btn-lg" id="thClose2">上映を終わる</button>
+  </div>
+  <div class="th-bar" id="thBar">
+    <button type="button" class="ctrl" id="thPlay" aria-label="一時停止">❚❚</button>
+    <button type="button" class="ctrl" id="thRestart" aria-label="最初から">⟲</button>
+    <span class="time"><span id="thCur">0:00</span> / <span id="thTotal">0:00</span></span>
+    <input type="range" id="thSeek" min="0" max="1000" value="0" aria-label="再生位置">
+    <button type="button" class="ctrl th-close" id="thClose" aria-label="上映を終わる">✕ 終わる</button>
   </div>
 </div>
 
@@ -2628,23 +2682,24 @@ window.EIGHT_CONFIG = {
     }
   }
 
-  // ───────── STEP5 プレビュー ─────────
+  // ───────── STEP5 上映（プレビューと全画面上映は同じ再生エンジン） ─────────
   const player = (function () {
-    const canvas = $('previewCanvas');
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const preview = $('previewCanvas');
+    let canvas = preview, ctx = preview.getContext('2d', { alpha: false });
     let poster = true; // まだ再生していないときは、タイトルが見える場面を表示
     let cur = 0, playing = false, perf0 = 0, t0 = 0, handle = null, gainNode = null, raf = 0, redrawQueued = false;
+    let onEnd = null;
     const D = () => (state.tl ? state.tl.duration : 0);
+    const listeners = [];
 
     function draw() {
       if (!state.tl) return;
       const env = makeEnv();
       const s0 = state.tl.segments[0];
       const tt = poster && cur === 0 && s0 ? Math.min(s0.dur * 0.6, 3.5) : cur;
-      images.ensure(Renderer.photosAround(state.tl, tt, 3));
+      images.ensure(Renderer.photosAround(state.tl, tt, canvas === preview ? 3 : 6));
       Renderer.drawFrame(ctx, canvas.width, canvas.height, state.tl, tt, env);
-      $('curTime').textContent = fmtTime(cur);
-      $('seek').value = D() ? Math.round(cur / D() * 1000) : 0;
+      listeners.forEach(f => f(cur, D(), playing));
     }
     function startAudio() {
       stopAudio();
@@ -2658,7 +2713,11 @@ window.EIGHT_CONFIG = {
     function loop() {
       if (!playing) return;
       cur = t0 + (performance.now() - perf0) / 1000;
-      if (cur >= D()) { cur = D(); draw(); pause(); return; }
+      if (cur >= D()) {
+        cur = D(); draw();
+        if (onEnd && onEnd() === 'loop') { cur = 0; perf0 = performance.now(); t0 = 0; startAudio(); raf = requestAnimationFrame(loop); return; }
+        pause(); return;
+      }
       draw();
       raf = requestAnimationFrame(loop);
     }
@@ -2667,14 +2726,12 @@ window.EIGHT_CONFIG = {
       if (cur >= D() - 0.05) cur = 0;
       poster = false; playing = true; perf0 = performance.now(); t0 = cur;
       startAudio();
-      $('playBtn').textContent = '❚❚'; $('playBtn').setAttribute('aria-label', '一時停止');
-      $('bigPlay').hidden = true;
       loop();
+      listeners.forEach(f => f(cur, D(), playing));
     }
     function pause() {
       playing = false; cancelAnimationFrame(raf); stopAudio();
-      $('playBtn').textContent = '▶'; $('playBtn').setAttribute('aria-label', '再生');
-      $('bigPlay').hidden = false;
+      listeners.forEach(f => f(cur, D(), playing));
     }
     function seek(t) {
       poster = false;
@@ -2682,36 +2739,147 @@ window.EIGHT_CONFIG = {
       if (playing) { perf0 = performance.now(); t0 = cur; startAudio(); }
       draw();
     }
-    $('playBtn').addEventListener('click', () => (playing ? pause() : play()));
-    $('bigPlay').addEventListener('click', play);
-    canvas.addEventListener('click', () => (playing ? pause() : play()));
-    $('restartBtn').addEventListener('click', () => { seek(0); if (!playing) play(); });
-    $('seek').addEventListener('input', e => seek(e.target.value / 1000 * D()));
-    $('previewVol').addEventListener('input', e => { if (gainNode) gainNode.gain.value = e.target.value / 100; });
-    $('fullBtn').addEventListener('click', () => {
-      const s = $('screen');
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (s.requestFullscreen) s.requestFullscreen();
-      else if (s.webkitRequestFullscreen) s.webkitRequestFullscreen();
-      else toast('このブラウザでは全画面表示が使えません。');
-    });
     images.onCacheUpdate = () => {
       if (playing || redrawQueued || exporting) return;
       redrawQueued = true;
       requestAnimationFrame(() => { redrawQueued = false; draw(); });
     };
     return {
-      pause,
+      play, pause, seek, draw,
       get playing() { return playing; },
+      get time() { return cur; },
+      get duration() { return D(); },
+      onUpdate(f) { listeners.push(f); },
+      setOnEnd(f) { onEnd = f; },
+      /** 描く先の画面を切り替える（プレビュー ⇔ 上映画面） */
+      attach(c) { canvas = c || preview; ctx = canvas.getContext('2d', { alpha: false }); draw(); },
+      setVolume(v) { if (gainNode) gainNode.gain.value = v; },
       timelineChanged() {
-        $('totalTime').textContent = fmtTime(D());
         if (cur > D()) cur = D();
         if (playing) { perf0 = performance.now(); t0 = cur; startAudio(); }
         else draw();
+        listeners.forEach(f => f(cur, D(), playing));
       },
       audioChanged() { if (playing) { perf0 = performance.now(); t0 = cur; startAudio(); } },
       reset() { pause(); cur = 0; poster = true; draw(); }
     };
+  })();
+
+  // プレビューの操作
+  (function () {
+    player.onUpdate((cur, D, playing) => {
+      $('curTime').textContent = fmtTime(cur);
+      $('totalTime').textContent = fmtTime(D);
+      $('seek').value = D ? Math.round(cur / D * 1000) : 0;
+      $('playBtn').textContent = playing ? '❚❚' : '▶';
+      $('playBtn').setAttribute('aria-label', playing ? '一時停止' : '再生');
+      $('bigPlay').hidden = playing || theater.open;
+    });
+    $('playBtn').addEventListener('click', () => (player.playing ? player.pause() : player.play()));
+    $('bigPlay').addEventListener('click', () => player.play());
+    $('previewCanvas').addEventListener('click', () => (player.playing ? player.pause() : player.play()));
+    $('restartBtn').addEventListener('click', () => { player.seek(0); if (!player.playing) player.play(); });
+    $('seek').addEventListener('input', e => player.seek(e.target.value / 1000 * player.duration));
+    $('previewVol').addEventListener('input', e => player.setVolume(e.target.value / 100));
+    $('fullBtn').addEventListener('click', () => theater.start(false));
+  })();
+
+  // ───────── 全画面上映 ─────────
+  const theater = (function () {
+    const box = $('theater'), cv = $('theaterCanvas');
+    let open = false, idleTimer = 0, wakeLock = null;
+
+    function sizeCanvas() {
+      // 画面の解像度に合わせて描く（重くなりすぎないよう 1920×1080 まで）
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.min(window.innerWidth, window.innerHeight * 16 / 9) * dpr;
+      const W = Math.max(640, Math.min(1920, Math.round(w / 16) * 16));
+      const H = Math.round(W * 9 / 16);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      if (open) player.draw();
+    }
+    function showBar() {
+      box.classList.remove('idle');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { if (player.playing) box.classList.add('idle'); }, 2500);
+    }
+    async function requestWake() {
+      try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
+    }
+    async function start(fromStart) {
+      if (!images.count) { toast('先に写真を追加してください（STEP2）。'); location.hash = '#step2'; return; }
+      if (exporting) return;
+      rebuild(); clearTimeout(changeTimer);
+      player.pause();
+      open = true;
+      box.hidden = false;
+      $('thEnd').hidden = true;
+      try {
+        if (box.requestFullscreen) await box.requestFullscreen();
+        else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      } catch (e) { /* 全画面にできなくても、画面いっぱいの表示で上映する */ }
+      sizeCanvas();
+      player.attach(cv);
+      // 最初の場面の写真を読み込んでから始める（最大2秒）
+      const t = fromStart === false ? player.time : 0;
+      $('thWait').hidden = false;
+      await Promise.race([images.ensure(Renderer.photosAround(state.tl, t, 8)), new Promise(r => setTimeout(r, 2000))]);
+      $('thWait').hidden = true;
+      if (!open) return;
+      player.seek(t >= player.duration - 0.05 ? 0 : t);
+      player.play();
+      requestWake();
+      showBar();
+    }
+    function stop() {
+      if (!open) return;
+      open = false;
+      player.pause();
+      box.hidden = true;
+      clearTimeout(idleTimer);
+      if (wakeLock) { wakeLock.release().catch(() => { }); wakeLock = null; }
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+      player.attach(null);
+    }
+    player.setOnEnd(() => {
+      if (!open) return 'stop';
+      if ($('loopOn').checked) return 'loop';
+      $('thEnd').hidden = false;
+      box.classList.remove('idle');
+      return 'stop';
+    });
+    player.onUpdate((cur, D, playing) => {
+      if (!open) return;
+      $('thCur').textContent = fmtTime(cur);
+      $('thTotal').textContent = fmtTime(D);
+      $('thSeek').value = D ? Math.round(cur / D * 1000) : 0;
+      $('thPlay').textContent = playing ? '❚❚' : '▶';
+      $('thPlay').setAttribute('aria-label', playing ? '一時停止' : '再生');
+      if (playing) $('thEnd').hidden = true;
+    });
+    const toggle = () => { if (player.playing) { player.pause(); showBar(); } else { $('thEnd').hidden = true; player.play(); showBar(); } };
+    $('theaterBtn').addEventListener('click', () => start(true));
+    $('thPlay').addEventListener('click', toggle);
+    cv.addEventListener('click', toggle);
+    $('thRestart').addEventListener('click', () => { player.seek(0); player.play(); showBar(); });
+    $('thAgain').addEventListener('click', () => { player.seek(0); player.play(); showBar(); });
+    $('thSeek').addEventListener('input', e => { player.seek(e.target.value / 1000 * player.duration); showBar(); });
+    $('thClose').addEventListener('click', stop);
+    $('thClose2').addEventListener('click', stop);
+    box.addEventListener('mousemove', showBar);
+    box.addEventListener('touchstart', showBar, { passive: true });
+    window.addEventListener('resize', () => { if (open) sizeCanvas(); });
+    document.addEventListener('fullscreenchange', () => { if (open && !document.fullscreenElement) stop(); });
+    document.addEventListener('visibilitychange', () => { if (open && !document.hidden && player.playing) requestWake(); });
+    document.addEventListener('keydown', e => {
+      if (!open) return;
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'k') { e.preventDefault(); toggle(); }
+      else if (e.key === 'ArrowRight') { player.seek(player.time + 10); showBar(); }
+      else if (e.key === 'ArrowLeft') { player.seek(player.time - 10); showBar(); }
+      else if (e.key === 'Home') { player.seek(0); showBar(); }
+      else if (e.key === 'Escape') stop();
+    });
+    return { start, stop, get open() { return open; } };
   })();
 
   // ───────── 書き出し ─────────
@@ -2736,6 +2904,7 @@ window.EIGHT_CONFIG = {
     if (!images.count) { toast('先に写真を追加してください（STEP2）。'); location.hash = '#step2'; return; }
     const fmt = currentFormat();
     if (!fmt) return;
+    theater.stop();
     player.pause();
     rebuild(); clearTimeout(changeTimer);
     const tl = state.tl;
@@ -2809,6 +2978,7 @@ window.EIGHT_CONFIG = {
 
   // ───────── リセット・その他 ─────────
   function resetAll(ask) {
+    if (typeof theater !== 'undefined') theater.stop();
     if (ask && !confirm('読み込んだ写真・音楽と入力内容をすべて消して、最初からやり直しますか？\n（元の写真・音楽ファイルは消えません）')) return;
     player.reset();
     images.clear();
@@ -2837,7 +3007,7 @@ window.EIGHT_CONFIG = {
     lis[1].classList.toggle('done', images.count > 0);
     lis[2].classList.add('done');
     lis[3].classList.toggle('done', images.count > 0 && !!$('titleInput').value.trim());
-    lis[4].classList.toggle('done', !!state.resultUrl);
+    lis[4].classList.toggle('done', images.count > 0);
   }
 
   function setupLinks() {
@@ -2866,7 +3036,7 @@ window.EIGHT_CONFIG = {
   }
 
   // テスト・確認用（外部送信はしない）
-  window.ESM.app = { images, state, Bgm, rebuild, texts, makeEnv, player };
+  window.ESM.app = { images, state, Bgm, rebuild, texts, makeEnv, player, theater };
   init();
 })();
 

@@ -201,6 +201,28 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--na
 .result dt { color: var(--muted); }
 .result dd { margin: 0; }
 
+/* ── 上映 ── */
+.sub-catch { margin: -4px 0 12px; color: #dfe6ef; font-size: 15px; }
+.theater-start { text-align: center; background: var(--navy-soft); border-radius: 12px; padding: 22px 16px; margin-bottom: 20px; }
+.theater-opts { margin-top: 12px; }
+.sub-h { font-size: 16px; color: var(--navy); margin: 0 0 8px; }
+.theater { position: fixed; inset: 0; background: #000; z-index: 80; display: grid; place-items: center; }
+.theater canvas { width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); display: block; }
+.theater.idle { cursor: none; }
+.theater.idle .th-bar { opacity: 0; pointer-events: none; }
+.th-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.75)); color: #fff; transition: opacity .4s; flex-wrap: wrap; }
+.th-bar input[type=range] { flex: 1; min-width: 120px; accent-color: var(--gold); }
+.th-close { width: auto; padding: 0 14px; }
+.th-wait { position: absolute; color: #fff; font-size: 22px; }
+.th-end { position: absolute; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.export-section > summary { cursor: pointer; font-size: 20px; font-weight: 700; color: var(--navy); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; list-style: none; }
+.export-section > summary::-webkit-details-marker { display: none; }
+.export-section > summary::after { content: "＋ ひらく"; margin-left: auto; font-size: 13px; color: var(--muted); }
+.export-section[open] > summary::after { content: "－ とじる"; }
+.export-section > summary small { font-size: 14px; }
+.num.opt { font-size: 13px; letter-spacing: .1em; background: #fff; color: var(--navy); border: 1.5px solid var(--navy); padding: 2px 12px; border-radius: 999px; }
+.export-section .lead { margin-top: 12px; }
+
 /* ── 書き出し中 ── */
 .modal { position: fixed; inset: 0; background: rgba(10, 18, 28, .72); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .modal-box { background: #fff; border-radius: 16px; padding: 24px; width: min(640px, 100%); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }

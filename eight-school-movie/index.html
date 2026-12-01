@@ -27,6 +27,7 @@
   <div class="hero">
     <div class="wrap">
       <p class="catch">写真を入れるだけ。<br class="sp">学校の思い出が、一本の映画になる。</p>
+      <p class="sub-catch">動画ファイルを作らずに、ブラウザでそのまま全画面上映できます。</p>
       <p class="privacy" id="privacyNote"><span class="lock" aria-hidden="true"></span>写真・音楽・動画の編集処理は、お使いの端末内で行われます。<br class="sp">学校の個人情報の取り扱いのきまりに従ってご利用ください。</p>
     </div>
   </div>
@@ -36,7 +37,7 @@
       <li><a href="#step2"><b>2</b><span>写真</span></a></li>
       <li><a href="#step3"><b>3</b><span>デザイン</span></a></li>
       <li><a href="#step4"><b>4</b><span>設定</span></a></li>
-      <li><a href="#step5"><b>5</b><span>保存</span></a></li>
+      <li><a href="#step5"><b>5</b><span>上映</span></a></li>
     </ol>
   </nav>
 </header>
@@ -197,12 +198,21 @@
     </details>
   </section>
 
-  <!-- STEP 5 -->
+  <!-- STEP 5：上映（メイン） -->
   <section class="card step" id="step5">
-    <h2><span class="num">STEP 5</span>プレビューして保存する</h2>
+    <h2><span class="num">STEP 5</span>上映する</h2>
+    <p class="lead">動画ファイルを作らずに、このままブラウザで上映できます。プロジェクターや大型モニターにつないで「全画面で上映する」を押してください。</p>
+    <div class="theater-start">
+      <button type="button" class="btn btn-gold btn-xl" id="theaterBtn">▶ 全画面で上映する</button>
+      <div class="theater-opts">
+        <label class="check"><input type="checkbox" id="loopOn"> くり返し上映する（文化祭の展示などに）</label>
+      </div>
+      <p class="note">上映中の操作：<b>スペース</b>＝一時停止／再開、<b>←→</b>＝10秒もどる／すすむ、<b>Esc</b>＝上映を終わる。マウスを動かすと操作ボタンが出ます。</p>
+    </div>
+    <h3 class="sub-h">プレビュー（確認用）</h3>
     <div class="player" id="player">
       <div class="screen" id="screen">
-        <canvas id="previewCanvas" width="1280" height="720" aria-label="動画のプレビュー"></canvas>
+        <canvas id="previewCanvas" width="1280" height="720" aria-label="映像のプレビュー"></canvas>
         <button type="button" class="big-play" id="bigPlay" aria-label="再生">▶</button>
       </div>
       <div class="controls">
@@ -210,17 +220,23 @@
         <button type="button" class="ctrl" id="restartBtn" aria-label="最初から再生" title="最初から">⟲</button>
         <span class="time"><span id="curTime">0:00</span> / <span id="totalTime">0:00</span></span>
         <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="再生位置">
-        <label class="vol" title="プレビューの音量">🔈<input type="range" id="previewVol" min="0" max="100" value="80" aria-label="プレビューの音量"></label>
-        <button type="button" class="ctrl" id="fullBtn" aria-label="全画面表示" title="全画面">⛶</button>
+        <label class="vol" title="音量">🔈<input type="range" id="previewVol" min="0" max="100" value="80" aria-label="音量"></label>
+        <button type="button" class="ctrl" id="fullBtn" aria-label="全画面で上映" title="全画面で上映">⛶</button>
       </div>
     </div>
+  </section>
+
+  <!-- オプション：動画ファイル保存（必要な方だけ） -->
+  <details class="card step export-section" id="exportSection">
+    <summary><span class="num opt">オプション</span>動画ファイルとして保存する<small>（必要な方だけ）</small></summary>
+    <p class="lead">上映だけなら保存は必要ありません。ほかの先生に渡したい・USB でテレビ再生したい、などのときに使います。</p>
     <div class="export-box">
       <div class="format-info" id="formatInfo"></div>
-      <button type="button" class="btn btn-gold btn-xl" id="exportBtn">動画を保存する</button>
-      <p class="note" id="exportNote">動画は再生しながら録画するため、<b>動画の長さと同じくらいの時間</b>がかかります（3分の動画なら3分以上）。書き出し中はこの画面を開いたままにしてください。動画の書き出しはパソコンでのご利用をおすすめします。</p>
+      <button type="button" class="btn btn-primary btn-lg" id="exportBtn">動画ファイルを保存する</button>
+      <p class="note" id="exportNote">再生しながら録画するため、<b>映像の長さと同じくらいの時間</b>がかかります（3分なら3分以上）。保存中はこの画面を開いたままにしてください。パソコンでのご利用をおすすめします。</p>
       <div class="result" id="exportResult" hidden></div>
     </div>
-  </section>
+  </details>
 </main>
 
 <div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="exportTitle">
@@ -236,6 +252,22 @@
     <p class="status" id="exportStatus">準備しています…</p>
     <p class="note" id="exportWarn" hidden></p>
     <button type="button" class="btn" id="cancelExport">キャンセル</button>
+  </div>
+</div>
+
+<div class="theater" id="theater" hidden role="dialog" aria-label="上映画面">
+  <canvas id="theaterCanvas" width="1920" height="1080"></canvas>
+  <div class="th-wait" id="thWait" hidden>準備しています…</div>
+  <div class="th-end" id="thEnd" hidden>
+    <button type="button" class="btn btn-gold btn-lg" id="thAgain">もう一度上映する</button>
+    <button type="button" class="btn btn-lg" id="thClose2">上映を終わる</button>
+  </div>
+  <div class="th-bar" id="thBar">
+    <button type="button" class="ctrl" id="thPlay" aria-label="一時停止">❚❚</button>
+    <button type="button" class="ctrl" id="thRestart" aria-label="最初から">⟲</button>
+    <span class="time"><span id="thCur">0:00</span> / <span id="thTotal">0:00</span></span>
+    <input type="range" id="thSeek" min="0" max="1000" value="0" aria-label="再生位置">
+    <button type="button" class="ctrl th-close" id="thClose" aria-label="上映を終わる">✕ 終わる</button>
   </div>
 </div>
 

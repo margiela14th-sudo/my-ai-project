@@ -6,7 +6,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
-    "test:e2e": "node tests/make-fixtures.js && node tests/e2e.js",
+    "test:screening": "node tests/make-fixtures.js && node tests/e2e-screening.js",
+    "test:e2e": "node tests/make-fixtures.js && node tests/e2e-screening.js && node tests/e2e.js",
     "build": "node tools/build-single.js",
     "frames": "node tests/render-frames.js"
   },

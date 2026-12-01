@@ -25,7 +25,7 @@ async function open(url, opts) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('dialog', d => d.accept());
   await page.goto(url || 'file://' + path.join(ROOT, 'index.html'));
-  await page.waitForFunction(() => window.ESM && window.ESM.app);
+  if (!(opts && opts.noWait)) await page.waitForFunction(() => window.ESM && window.ESM.app);
   return { browser, context, page, requests, errors };
 }
 
@@ -39,6 +39,7 @@ async function addPhotos(page, files) {
 /** 設定して書き出し、保存されたファイルのパスを返す */
 async function exportVideo(page, name, timeoutMs) {
   await page.waitForTimeout(300);
+  await openExport(page);
   const [dl] = await Promise.all([
     page.waitForEvent('download', { timeout: timeoutMs || 400000 }),
     page.click('#exportBtn')
@@ -48,6 +49,11 @@ async function exportVideo(page, name, timeoutMs) {
   const file = path.join(OUT, name + ext);
   await dl.saveAs(file);
   return { file, suggested };
+}
+
+/** 動画保存（オプション）の欄を開く */
+async function openExport(page) {
+  await page.evaluate(() => { document.getElementById('exportSection').open = true; });
 }
 
 function probe(file) {
@@ -91,4 +97,4 @@ function frameAt(file, t, png) {
   return png;
 }
 
-module.exports = { ROOT, FIX, OUT, photoFiles, open, addPhotos, exportVideo, probe, frameAt };
+module.exports = { ROOT, FIX, OUT, photoFiles, open, addPhotos, exportVideo, openExport, probe, frameAt };

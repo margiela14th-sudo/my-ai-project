@@ -350,23 +350,24 @@
     }
   }
 
-  // ───────── STEP5 プレビュー ─────────
+  // ───────── STEP5 上映（プレビューと全画面上映は同じ再生エンジン） ─────────
   const player = (function () {
-    const canvas = $('previewCanvas');
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const preview = $('previewCanvas');
+    let canvas = preview, ctx = preview.getContext('2d', { alpha: false });
     let poster = true; // まだ再生していないときは、タイトルが見える場面を表示
     let cur = 0, playing = false, perf0 = 0, t0 = 0, handle = null, gainNode = null, raf = 0, redrawQueued = false;
+    let onEnd = null;
     const D = () => (state.tl ? state.tl.duration : 0);
+    const listeners = [];
 
     function draw() {
       if (!state.tl) return;
       const env = makeEnv();
       const s0 = state.tl.segments[0];
       const tt = poster && cur === 0 && s0 ? Math.min(s0.dur * 0.6, 3.5) : cur;
-      images.ensure(Renderer.photosAround(state.tl, tt, 3));
+      images.ensure(Renderer.photosAround(state.tl, tt, canvas === preview ? 3 : 6));
       Renderer.drawFrame(ctx, canvas.width, canvas.height, state.tl, tt, env);
-      $('curTime').textContent = fmtTime(cur);
-      $('seek').value = D() ? Math.round(cur / D() * 1000) : 0;
+      listeners.forEach(f => f(cur, D(), playing));
     }
     function startAudio() {
       stopAudio();
@@ -380,7 +381,11 @@
     function loop() {
       if (!playing) return;
       cur = t0 + (performance.now() - perf0) / 1000;
-      if (cur >= D()) { cur = D(); draw(); pause(); return; }
+      if (cur >= D()) {
+        cur = D(); draw();
+        if (onEnd && onEnd() === 'loop') { cur = 0; perf0 = performance.now(); t0 = 0; startAudio(); raf = requestAnimationFrame(loop); return; }
+        pause(); return;
+      }
       draw();
       raf = requestAnimationFrame(loop);
     }
@@ -389,14 +394,12 @@
       if (cur >= D() - 0.05) cur = 0;
       poster = false; playing = true; perf0 = performance.now(); t0 = cur;
       startAudio();
-      $('playBtn').textContent = '❚❚'; $('playBtn').setAttribute('aria-label', '一時停止');
-      $('bigPlay').hidden = true;
       loop();
+      listeners.forEach(f => f(cur, D(), playing));
     }
     function pause() {
       playing = false; cancelAnimationFrame(raf); stopAudio();
-      $('playBtn').textContent = '▶'; $('playBtn').setAttribute('aria-label', '再生');
-      $('bigPlay').hidden = false;
+      listeners.forEach(f => f(cur, D(), playing));
     }
     function seek(t) {
       poster = false;
@@ -404,36 +407,147 @@
       if (playing) { perf0 = performance.now(); t0 = cur; startAudio(); }
       draw();
     }
-    $('playBtn').addEventListener('click', () => (playing ? pause() : play()));
-    $('bigPlay').addEventListener('click', play);
-    canvas.addEventListener('click', () => (playing ? pause() : play()));
-    $('restartBtn').addEventListener('click', () => { seek(0); if (!playing) play(); });
-    $('seek').addEventListener('input', e => seek(e.target.value / 1000 * D()));
-    $('previewVol').addEventListener('input', e => { if (gainNode) gainNode.gain.value = e.target.value / 100; });
-    $('fullBtn').addEventListener('click', () => {
-      const s = $('screen');
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (s.requestFullscreen) s.requestFullscreen();
-      else if (s.webkitRequestFullscreen) s.webkitRequestFullscreen();
-      else toast('このブラウザでは全画面表示が使えません。');
-    });
     images.onCacheUpdate = () => {
       if (playing || redrawQueued || exporting) return;
       redrawQueued = true;
       requestAnimationFrame(() => { redrawQueued = false; draw(); });
     };
     return {
-      pause,
+      play, pause, seek, draw,
       get playing() { return playing; },
+      get time() { return cur; },
+      get duration() { return D(); },
+      onUpdate(f) { listeners.push(f); },
+      setOnEnd(f) { onEnd = f; },
+      /** 描く先の画面を切り替える（プレビュー ⇔ 上映画面） */
+      attach(c) { canvas = c || preview; ctx = canvas.getContext('2d', { alpha: false }); draw(); },
+      setVolume(v) { if (gainNode) gainNode.gain.value = v; },
       timelineChanged() {
-        $('totalTime').textContent = fmtTime(D());
         if (cur > D()) cur = D();
         if (playing) { perf0 = performance.now(); t0 = cur; startAudio(); }
         else draw();
+        listeners.forEach(f => f(cur, D(), playing));
       },
       audioChanged() { if (playing) { perf0 = performance.now(); t0 = cur; startAudio(); } },
       reset() { pause(); cur = 0; poster = true; draw(); }
     };
+  })();
+
+  // プレビューの操作
+  (function () {
+    player.onUpdate((cur, D, playing) => {
+      $('curTime').textContent = fmtTime(cur);
+      $('totalTime').textContent = fmtTime(D);
+      $('seek').value = D ? Math.round(cur / D * 1000) : 0;
+      $('playBtn').textContent = playing ? '❚❚' : '▶';
+      $('playBtn').setAttribute('aria-label', playing ? '一時停止' : '再生');
+      $('bigPlay').hidden = playing || theater.open;
+    });
+    $('playBtn').addEventListener('click', () => (player.playing ? player.pause() : player.play()));
+    $('bigPlay').addEventListener('click', () => player.play());
+    $('previewCanvas').addEventListener('click', () => (player.playing ? player.pause() : player.play()));
+    $('restartBtn').addEventListener('click', () => { player.seek(0); if (!player.playing) player.play(); });
+    $('seek').addEventListener('input', e => player.seek(e.target.value / 1000 * player.duration));
+    $('previewVol').addEventListener('input', e => player.setVolume(e.target.value / 100));
+    $('fullBtn').addEventListener('click', () => theater.start(false));
+  })();
+
+  // ───────── 全画面上映 ─────────
+  const theater = (function () {
+    const box = $('theater'), cv = $('theaterCanvas');
+    let open = false, idleTimer = 0, wakeLock = null;
+
+    function sizeCanvas() {
+      // 画面の解像度に合わせて描く（重くなりすぎないよう 1920×1080 まで）
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.min(window.innerWidth, window.innerHeight * 16 / 9) * dpr;
+      const W = Math.max(640, Math.min(1920, Math.round(w / 16) * 16));
+      const H = Math.round(W * 9 / 16);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      if (open) player.draw();
+    }
+    function showBar() {
+      box.classList.remove('idle');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { if (player.playing) box.classList.add('idle'); }, 2500);
+    }
+    async function requestWake() {
+      try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
+    }
+    async function start(fromStart) {
+      if (!images.count) { toast('先に写真を追加してください（STEP2）。'); location.hash = '#step2'; return; }
+      if (exporting) return;
+      rebuild(); clearTimeout(changeTimer);
+      player.pause();
+      open = true;
+      box.hidden = false;
+      $('thEnd').hidden = true;
+      try {
+        if (box.requestFullscreen) await box.requestFullscreen();
+        else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      } catch (e) { /* 全画面にできなくても、画面いっぱいの表示で上映する */ }
+      sizeCanvas();
+      player.attach(cv);
+      // 最初の場面の写真を読み込んでから始める（最大2秒）
+      const t = fromStart === false ? player.time : 0;
+      $('thWait').hidden = false;
+      await Promise.race([images.ensure(Renderer.photosAround(state.tl, t, 8)), new Promise(r => setTimeout(r, 2000))]);
+      $('thWait').hidden = true;
+      if (!open) return;
+      player.seek(t >= player.duration - 0.05 ? 0 : t);
+      player.play();
+      requestWake();
+      showBar();
+    }
+    function stop() {
+      if (!open) return;
+      open = false;
+      player.pause();
+      box.hidden = true;
+      clearTimeout(idleTimer);
+      if (wakeLock) { wakeLock.release().catch(() => { }); wakeLock = null; }
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+      player.attach(null);
+    }
+    player.setOnEnd(() => {
+      if (!open) return 'stop';
+      if ($('loopOn').checked) return 'loop';
+      $('thEnd').hidden = false;
+      box.classList.remove('idle');
+      return 'stop';
+    });
+    player.onUpdate((cur, D, playing) => {
+      if (!open) return;
+      $('thCur').textContent = fmtTime(cur);
+      $('thTotal').textContent = fmtTime(D);
+      $('thSeek').value = D ? Math.round(cur / D * 1000) : 0;
+      $('thPlay').textContent = playing ? '❚❚' : '▶';
+      $('thPlay').setAttribute('aria-label', playing ? '一時停止' : '再生');
+      if (playing) $('thEnd').hidden = true;
+    });
+    const toggle = () => { if (player.playing) { player.pause(); showBar(); } else { $('thEnd').hidden = true; player.play(); showBar(); } };
+    $('theaterBtn').addEventListener('click', () => start(true));
+    $('thPlay').addEventListener('click', toggle);
+    cv.addEventListener('click', toggle);
+    $('thRestart').addEventListener('click', () => { player.seek(0); player.play(); showBar(); });
+    $('thAgain').addEventListener('click', () => { player.seek(0); player.play(); showBar(); });
+    $('thSeek').addEventListener('input', e => { player.seek(e.target.value / 1000 * player.duration); showBar(); });
+    $('thClose').addEventListener('click', stop);
+    $('thClose2').addEventListener('click', stop);
+    box.addEventListener('mousemove', showBar);
+    box.addEventListener('touchstart', showBar, { passive: true });
+    window.addEventListener('resize', () => { if (open) sizeCanvas(); });
+    document.addEventListener('fullscreenchange', () => { if (open && !document.fullscreenElement) stop(); });
+    document.addEventListener('visibilitychange', () => { if (open && !document.hidden && player.playing) requestWake(); });
+    document.addEventListener('keydown', e => {
+      if (!open) return;
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'k') { e.preventDefault(); toggle(); }
+      else if (e.key === 'ArrowRight') { player.seek(player.time + 10); showBar(); }
+      else if (e.key === 'ArrowLeft') { player.seek(player.time - 10); showBar(); }
+      else if (e.key === 'Home') { player.seek(0); showBar(); }
+      else if (e.key === 'Escape') stop();
+    });
+    return { start, stop, get open() { return open; } };
   })();
 
   // ───────── 書き出し ─────────
@@ -458,6 +572,7 @@
     if (!images.count) { toast('先に写真を追加してください（STEP2）。'); location.hash = '#step2'; return; }
     const fmt = currentFormat();
     if (!fmt) return;
+    theater.stop();
     player.pause();
     rebuild(); clearTimeout(changeTimer);
     const tl = state.tl;
@@ -531,6 +646,7 @@
 
   // ───────── リセット・その他 ─────────
   function resetAll(ask) {
+    if (typeof theater !== 'undefined') theater.stop();
     if (ask && !confirm('読み込んだ写真・音楽と入力内容をすべて消して、最初からやり直しますか？\n（元の写真・音楽ファイルは消えません）')) return;
     player.reset();
     images.clear();
@@ -559,7 +675,7 @@
     lis[1].classList.toggle('done', images.count > 0);
     lis[2].classList.add('done');
     lis[3].classList.toggle('done', images.count > 0 && !!$('titleInput').value.trim());
-    lis[4].classList.toggle('done', !!state.resultUrl);
+    lis[4].classList.toggle('done', images.count > 0);
   }
 
   function setupLinks() {
@@ -588,6 +704,6 @@
   }
 
   // テスト・確認用（外部送信はしない）
-  window.ESM.app = { images, state, Bgm, rebuild, texts, makeEnv, player };
+  window.ESM.app = { images, state, Bgm, rebuild, texts, makeEnv, player, theater };
   init();
 })();
