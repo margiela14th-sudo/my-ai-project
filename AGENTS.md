@@ -41,7 +41,7 @@
 
 <!-- 実際のコマンドに書き換えてください -->
 - 依存関係のインストール: `npm install`
-- テスト: `npm test`
+- テスト: `npm test`（Codex 連携のテスト: `bash tests/codex-review.test.sh`）
 - Lint: `npm run lint`
 - ビルド: `npm run build`
 
@@ -66,6 +66,14 @@
 - Codex に接続できないとき（クラウド環境など）は、Claude Code が自分で確認し、「Codex の確認は未実施」と報告に書く
 - Canva など外部サービスには、生徒の氏名・顔写真・成績・振り返りを渡さない
 - 画像生成AIで作った画像を、実際の授業の写真や記録のように見せない
+
+## Codex レビュー連携（Claude Code が起点）
+
+- Claude Code は自分の専用ブランチ（`claude/...`）の作業フォルダだけを編集する。ユーザーの未コミット変更があるフォルダでは作業せず、`git worktree add ../<リポジトリ名>-claude -b claude/<作業名>` で別フォルダを作る
+- Codex のレビューは `scripts/codex-review.sh <比較元SHA> <対象SHA> "<目的>" "<観点>"`（Claude Code では `/codex-review`）。Codex は `../<リポジトリ名>-codex-review` で対象コミットを detached HEAD で参照し、`--sandbox read-only` で実行される。読み取り専用を強制できない版では自動起動しない
+- Codex は指摘（重要度・ファイル:行・理由・修正案）をテキストで返すだけで、ファイルを変更しない
+- どちらも main への直接 push・強制 push・自動マージはしない
+- 将来 Codex に実装も任せるときは、Codex 専用の書き込み用 worktree とブランチ（例：`codex/<作業名>`）を別に作り、担当範囲と統合担当を決めてから始める
 
 ## トークンを節約する進め方
 
