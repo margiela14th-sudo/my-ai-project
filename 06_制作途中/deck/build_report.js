@@ -18,6 +18,7 @@ const P = (t, o = {}) => K.push(new Paragraph({ indent: { firstLine: o.noIndent 
 const H = t => K.push(new Paragraph({ keepNext: true, spacing: { before: 180, after: 20 }, children: [r(t, { got: true, bold: true, size: 22 })] }));
 const H2 = t => K.push(new Paragraph({ keepNext: true, spacing: { before: 80, after: 20 }, children: [r(t, { got: true, size: 21 })] }));
 const H3 = t => K.push(new Paragraph({ keepNext: true, spacing: { before: 60, after: 0 }, indent: { left: 210 }, children: [r(t, { size: 21 })] }));
+const KANAH = (mark, t) => K.push(new Paragraph({ keepNext: true, indent: { left: 420, hanging: 420 }, spacing: { before: 40, after: 0 }, children: [r(mark + "　" + t, { got: true })] }));
 const KANA = (mark, t) => K.push(new Paragraph({ indent: { left: 420, hanging: 420 }, spacing: { after: 0 }, alignment: AlignmentType.BOTH, children: [r(mark + "　" + t)] }));
 const SP = () => K.push(new Paragraph({ spacing: { after: 0 }, children: [] }));
 const noB = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
@@ -69,23 +70,23 @@ function TABLE(cap, rows, ratios, fs_ = 18) {
   // ===== ３．実践事例 =====
   H("３．実践事例");
   H2("(1) 従来の授業の流れ（2021年の実践）");
-  P("①学習のきっかけ：巨大ブランコの写真と動画を示し、「何メートルの高さから吊されているだろうか」と問うた。生徒は、周期がわかれば長さが求められそうだと考えた。", { noIndent: true, left: 0 });
-  P("②実験：糸と5円玉でふりこをつくり、長さを10～40cmで変えて周期を測り、表にまとめた（表1）〔文献4〕。", { noIndent: true });
+  P([r("①学習のきっかけ：", { got: true }), r("巨大ブランコの写真と動画を示し、「何メートルの高さから吊されているだろうか」と問うた。生徒は、周期がわかれば長さが求められそうだと考えた。")], { noIndent: true, left: 0 });
+  P([r("②実験：", { got: true }), r("糸と5円玉でふりこをつくり、長さを10～40cmで変えて周期を測り、表にまとめた（表1）〔文献4〕。")], { noIndent: true });
   TABLE("2021年の授業で測定したふりこの周期と長さ（10組）", [
     ["周期 x（秒）", "0.65", "0.90", "1.01", "1.08", "1.14", "1.39", "1.59", "1.70", "1.72", "1.81"],
     ["長さ y（m）", "0.10", "0.19", "0.27", "0.31", "0.38", "0.50", "0.64", "0.72", "0.78", "0.84"]], [20, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]);
-  P("③解決：x を周期、y を長さとして点をとり、GeoGebraで比例・一次関数・反比例・y＝ax² のグラフを重ねて、「y＝ax² とみなす」とし、a≒0.25 を得た。", { noIndent: true });
-  P("④共有と確かめ：周期2秒のふりこの長さを y＝0.25×2²＝1（m）と予想し、実際につくって確かめた。さらに、巨大ブランコの動画で周期を測り、長さを求めた。", { noIndent: true });
-  P("⑤振り返り：グラフを重ねることで誤差を視覚的に考えられた一方、「みなす」根拠が見た目に頼りやすいこと、ICTの効果を計る項目がないことが課題として残った。", { noIndent: true });
+  P([r("③解決：", { got: true }), r("x を周期、y を長さとして点をとり、GeoGebraで比例・一次関数・反比例・y＝ax² のグラフを重ねて、「y＝ax² とみなす」とし、a≒0.25 を得た。")], { noIndent: true });
+  P([r("④共有と確かめ：", { got: true }), r("周期2秒のふりこの長さを y＝0.25×2²＝1（m）と予想し、実際につくって確かめた。さらに、巨大ブランコの動画で周期を測り、長さを求めた。")], { noIndent: true });
+  P([r("⑤振り返り：", { got: true }), r("グラフを重ねることで誤差を視覚的に考えられた一方、「みなす」根拠が見た目に頼りやすいこと、ICTの効果を計る項目がないことが課題として残った。")], { noIndent: true });
 
   H2("(2) 生成AIによる再構築");
   P("中心発問、実物のふりこを測る体験、「関数とみなす」という本質は残した。変えたのは、GeoGebraで自作していた教材である。生成AIと一緒に、ブラウザで動く教材「振り子ラボ」を作成した（図2）。生徒は関数を選んで a を動かし、点に最も合うグラフを探す。点とグラフのずれが数値で表示され、2021年のデータでは y＝0.25x² が0.025m、比例（最も合う a≒0.39）が0.108mとなり（筆者が計算）、数値を根拠に「みなす」ことができる。ヒントは3段階とし、押したときだけ表示して、3つ目で「y÷x² がほぼ一定」に気付かせる。1つのHTMLファイルで、インストールや通信は必要ない。加えたのは、「ある生成AIは『ふりこの長さは周期に比例する』と答えた。本当か」と問い、データで確かめさせる場面である。また、1往復にちょうど2秒かかるふりこの長さを式から求め、教材と実物で確かめさせる（理論値は約0.99m）。実物を測る体験は時間がかかるが、ばらつきに悩む経験こそ数学で現実を考える出発点であると考え、あえて残した。");
   await FIGS([[path.join(IMG, "2021_板書計画_振り子.png"), "2021年の板書計画", 62], [path.join(ROOT, "05_数学教材", "振り子ラボ_画面.png"), "生成AIと作成した「振り子ラボ」", 74]]);
 
   H2("(3) 再構築を終えて");
-  KANA("ア", "数学的な価値や指導意図の継承");
+  KANAH("ア", "数学的な価値や指導意図の継承");
   P("授業の本質を、教師の判断で残すことができた。周期の式 T＝2π√(L/g) から L＝(g/4π²)T²、g/4π²≒0.248 となり、2021年の実測から求めた a（約0.258）との差は約4％であった（筆者が計算）。一方、AIの出力には誤りが混ざることがあり、数値は原典で確かめ直した。また、2017年に筆者が手作業で作成した桜の開花日のワークシートにも誤記（2015年の開花日を3月27日と記載。気象庁の下関の記録は3月25日）が見つかった。確かめる力が必要なのは、AIの出力に限らない。負担の軽減は、時間を測定していないため、まだ言えない。", { left0: true });
-  KANA("イ", "生成AIの答えを、数学を根拠に確かめる場面の設定");
+  KANAH("イ", "生成AIの答えを、数学を根拠に確かめる場面の設定");
   P("数値でずれを比べる場面や、AIの答えをデータで確かめる場面を教材として設計できた。ただし、生徒への効果は未検証であり、今後の実践で振り返りに具体的な項目を設けて確かめる。");
 
   // ===== ４．終わりに =====
@@ -103,7 +104,7 @@ function TABLE(cap, rows, ratios, fs_ = 18) {
     K.push(new Paragraph({ indent: { left: 200, hanging: 200 }, spacing: { after: 0 }, children: [r(t, { size: 16 })] }));
 
   const doc = new Document({ creator: "新田正幸", title: "生成AIを活用した数学科授業の改善と新たな授業モデルの提案",
-    styles: { default: { document: { run: { font: { name: MIN, eastAsia: MIN }, size: 21 }, paragraph: { spacing: { line: 276, lineRule: LineRuleType.AUTO } } } } },
+    styles: { default: { document: { run: { font: { name: MIN, eastAsia: MIN }, size: 21 }, paragraph: { spacing: { line: 380, lineRule: LineRuleType.AUTO } } } } },
     sections: [{ properties: { page: { size: { width: PAGE_W, height: 16838 }, margin: { top: mm(18), bottom: mm(16), left: ML, right: MR } } },
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: ["－ ", PageNumber.CURRENT, " －"], size: 18, font: MIN })] })] }) },
       children: K }] });
