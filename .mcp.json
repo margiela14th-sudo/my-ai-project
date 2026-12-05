@@ -3,6 +3,10 @@
     "codex": {
       "command": "codex",
       "args": ["mcp-server"]
+    },
+    "markitdown": {
+      "command": "uvx",
+      "args": ["markitdown-mcp"]
     }
   }
 }
