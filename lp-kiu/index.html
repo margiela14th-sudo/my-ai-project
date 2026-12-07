@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キウ｜山陽小野田市厚狭のプライベートヘアサロン</title>
+<meta name="description" content="山口県山陽小野田市厚狭の個人サロン「キウ」。予約制・マンツーマンで、カットからカラーまでひとりのスタイリストが担当します。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#F7F5F1; --paper:#FFFFFF; --ink:#2B2A27; --sub:#5F5C56;
+    --line:#E4DFD7; --accent:#5E6B4E; --accent-dark:#46513A; --accent-soft:#EDEFE7;
+    --todo:#9A5B1E;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.9;letter-spacing:.03em;-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:var(--accent-dark)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .serif{font-family:"Zen Old Mincho",serif}
+  .nw{white-space:nowrap}
+  .todo{color:var(--todo);font-weight:700}
+  /* placeholder for photos */
+  .ph{background:#E8E3DB;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#6E675D;font-size:13px;text-align:center;padding:16px}
+
+  header{position:sticky;top:0;z-index:10;background:rgba(247,245,241,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
+  .logo{font-family:"Zen Old Mincho",serif;font-size:26px;font-weight:700;text-decoration:none;color:var(--ink);letter-spacing:.2em}
+  .logo small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:10px;letter-spacing:.25em;color:var(--sub);margin-top:-6px}
+  nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:14px}
+  nav a{text-decoration:none;color:var(--ink)}
+  nav a:hover{color:var(--accent)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 28px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;border:1.5px solid var(--accent);transition:background .2s,color .2s}
+  .btn-fill{background:var(--accent);color:#fff}
+  .btn-fill:hover{background:var(--accent-dark);color:#fff}
+  .btn-line{background:transparent;color:var(--accent-dark)}
+  .btn-line:hover{background:var(--accent-soft)}
+
+  .hero{padding:64px 0 96px}
+  .hero-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+  .eyebrow{font-size:13px;letter-spacing:.2em;color:var(--accent);font-weight:700;margin:0 0 20px}
+  .hero h1{font-family:"Zen Old Mincho",serif;font-weight:700;font-size:clamp(25px,3.4vw,44px);line-height:1.55;margin:0 0 24px;letter-spacing:.06em}
+  .hero p.lead{margin:0 0 36px;color:var(--sub);font-size:16px}
+  .hero .actions{display:flex;flex-wrap:wrap;gap:12px}
+  .hero .ph{aspect-ratio:4/5}
+
+  section.block{padding:96px 0;border-top:1px solid var(--line)}
+  .sec-head{margin-bottom:48px}
+  .sec-head .en{font-size:12px;letter-spacing:.3em;color:var(--accent);font-weight:700;margin:0 0 8px}
+  .sec-head h2{font-family:"Zen Old Mincho",serif;font-size:clamp(26px,3vw,34px);margin:0;line-height:1.5;letter-spacing:.06em}
+
+  .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .feature{background:var(--paper);padding:32px 28px;border-radius:6px}
+  .feature .num{font-family:"Zen Old Mincho",serif;font-size:32px;color:var(--accent);line-height:1}
+  .feature h3{font-size:18px;margin:16px 0 8px;line-height:1.6}
+  .feature p{margin:0;font-size:14.5px;color:var(--sub)}
+
+  .menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}
+  .menu-item{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:18px 0;border-bottom:1px dotted #CFC8BC}
+  .menu-item h3{margin:0;font-size:16px;font-weight:500}
+  .menu-item h3 small{display:block;font-size:12.5px;color:var(--sub);font-weight:400}
+  .menu-item .price{white-space:nowrap;font-weight:700}
+  .note{font-size:13px;color:var(--sub);margin:28px 0 0}
+
+  .stylist{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center}
+  .stylist .ph{aspect-ratio:1/1}
+  .stylist h3{font-family:"Zen Old Mincho",serif;font-size:24px;margin:0 0 4px}
+  .stylist .role{margin:0 0 20px;color:var(--sub);font-size:14px}
+  .stylist dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:24px 0 0;font-size:14.5px}
+  .stylist dt{color:var(--sub)}
+  .stylist dd{margin:0}
+
+  .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .gallery .ph{aspect-ratio:1/1}
+
+  .info{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+  .info table{width:100%;border-collapse:collapse;font-size:15px}
+  .info th,.info td{text-align:left;padding:16px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  .info th{width:7.5em;font-weight:500;color:var(--sub)}
+  .info .ph{min-height:320px;height:100%}
+
+  .reserve{background:var(--accent);color:#fff;text-align:center;padding:96px 0}
+  .reserve h2{font-family:"Zen Old Mincho",serif;font-size:clamp(24px,3vw,32px);margin:0 0 16px;line-height:1.6}
+  .reserve p{margin:0 0 36px;opacity:.92}
+  .reserve .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .reserve .btn{border-color:#fff}
+  .reserve .btn-fill{background:#fff;color:var(--accent-dark)}
+  .reserve .btn-fill:hover{background:var(--accent-soft)}
+  .reserve .btn-line{color:#fff}
+  .reserve .btn-line:hover{background:rgba(255,255,255,.12)}
+
+  footer{padding:40px 0 112px;font-size:13px;color:var(--sub);text-align:center}
+
+  .sp-bar{display:none}
+
+  @media (max-width:860px){
+    nav ul{display:none}
+    .eyebrow{letter-spacing:.08em}
+    .hero{padding:32px 0 72px}
+    .hero-grid,.stylist,.info{grid-template-columns:1fr;gap:32px}
+    .hero-grid .ph{order:-1;aspect-ratio:4/3}
+    .features{grid-template-columns:1fr}
+    .menu-grid{grid-template-columns:1fr;gap:0}
+    .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+    section.block{padding:72px 0}
+    .sp-bar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(247,245,241,.97);border-top:1px solid var(--line)}
+    .sp-bar .btn{flex:1;padding:12px 8px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head">
+    <a class="logo" href="#top">キウ<small>PRIVATE HAIR SALON</small></a>
+    <nav aria-label="メニュー">
+      <ul>
+        <li><a href="#concept">コンセプト</a></li>
+        <li><a href="#menu">メニュー</a></li>
+        <li><a href="#stylist">スタイリスト</a></li>
+        <li><a href="#access">アクセス</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-fill" href="#reserve">予約する</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">山陽小野田市 厚狭 ／ 予約制プライベートサロン</p>
+        <h1><span class="nw">あなただけの時間と、</span><br><span class="nw">あなただけの髪を。</span></h1>
+        <p class="lead">キウは、スタイリストひとりで営む小さなヘアサロンです。<br>
+          最初のカウンセリングから仕上げまで、同じ人がマンツーマンで担当します。<br>
+          ほかのお客さまに気をつかわずに過ごせる、静かな時間をご用意しています。</p>
+        <div class="actions">
+          <a class="btn btn-fill" href="#reserve">空き状況を見て予約する</a>
+          <a class="btn btn-line" href="#menu">メニューと料金</a>
+        </div>
+      </div>
+      <div class="ph" role="img" aria-label="写真の差し替え位置：店内またはスタイルのメイン写真">［メイン写真］<br>店内やスタイルの写真（縦長がおすすめ）</div>
+    </div>
+  </section>
+
+  <!-- CONCEPT -->
+  <section class="block" id="concept">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="en">CONCEPT</p>
+        <h2>ひとりで営むから、できること。</h2>
+      </div>
+      <div class="features">
+        <div class="feature">
+          <div class="num">01</div>
+          <h3>最初から最後まで、同じスタイリスト</h3>
+          <p>カウンセリング、施術、仕上げまで担当が変わりません。前回の髪の状態もふまえて提案します。</p>
+        </div>
+        <div class="feature">
+          <div class="num">02</div>
+          <h3>予約制で、まわりを気にせず</h3>
+          <p>同じ時間帯に重ならないように予約をお受けします。小さなお悩みも気軽にご相談ください。</p>
+        </div>
+        <div class="feature">
+          <div class="num">03</div>
+          <h3>厚狭で、通いやすく</h3>
+          <p>山陽小野田市厚狭のサロンです。駐車場・アクセスは<a href="#access">店舗情報</a>をご覧ください。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section class="block" id="menu">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="en">MENU</p>
+        <h2>メニューと料金</h2>
+      </div>
+      <div class="menu-grid">
+        <div class="menu-item"><h3>カット<small>シャンプー・ブロー込み</small></h3><span class="price todo">¥［料金］</span></div>
+        <div class="menu-item"><h3>カラー<small>白髪染め・おしゃれ染め</small></h3><span class="price todo">¥［料金］〜</span></div>
+        <div class="menu-item"><h3>カット＋カラー</h3><span class="price todo">¥［料金］〜</span></div>
+        <div class="menu-item"><h3>パーマ</h3><span class="price todo">¥［料金］〜</span></div>
+        <div class="menu-item"><h3>縮毛矯正</h3><span class="price todo">¥［料金］〜</span></div>
+        <div class="menu-item"><h3>トリートメント</h3><span class="price todo">¥［料金］〜</span></div>
+        <div class="menu-item"><h3>ヘッドスパ</h3><span class="price todo">¥［料金］〜</span></div>
+        <div class="menu-item"><h3>キッズカット<small>［対象年齢］</small></h3><span class="price todo">¥［料金］</span></div>
+      </div>
+      <p class="note">※メニューと料金はサンプルです。実際のメニューに合わせて差し替えてください。<br>※髪の長さや量によって料金が変わる場合があります。</p>
+    </div>
+  </section>
+
+  <!-- STYLIST -->
+  <section class="block" id="stylist">
+    <div class="wrap stylist">
+      <div class="ph" role="img" aria-label="写真の差し替え位置：スタイリストの写真">［スタイリストの写真］</div>
+      <div>
+        <div class="sec-head" style="margin-bottom:24px">
+          <p class="en">STYLIST</p>
+          <h2>担当スタイリスト</h2>
+        </div>
+        <h3 class="todo">［お名前］</h3>
+        <p class="role">オーナースタイリスト</p>
+        <p class="todo" style="font-weight:400">［ひとことメッセージ：お店を始めたきっかけ、大切にしていること など］</p>
+        <dl>
+          <dt>美容師歴</dt><dd class="todo">［○年］</dd>
+          <dt>得意なこと</dt><dd class="todo">［例：ショート、白髪をいかしたカラー など］</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="block" id="gallery">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="en">STYLE</p>
+        <h2>スタイル</h2>
+      </div>
+      <div class="gallery">
+        <div class="ph" role="img" aria-label="スタイル写真1">［スタイル写真］</div>
+        <div class="ph" role="img" aria-label="スタイル写真2">［スタイル写真］</div>
+        <div class="ph" role="img" aria-label="スタイル写真3">［スタイル写真］</div>
+        <div class="ph" role="img" aria-label="スタイル写真4">［スタイル写真］</div>
+      </div>
+      <p class="note">ほかのスタイルは <a href="#" class="todo">Instagram［アカウント］</a> でご覧いただけます。</p>
+    </div>
+  </section>
+
+  <!-- ACCESS -->
+  <section class="block" id="access">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="en">SALON INFO</p>
+        <h2>店舗情報・アクセス</h2>
+      </div>
+      <div class="info">
+        <table>
+          <tr><th>店名</th><td>キウ</td></tr>
+          <tr><th>住所</th><td>山口県山陽小野田市厚狭<span class="todo">［番地］</span></td></tr>
+          <tr><th>営業時間</th><td class="todo">［10:00〜18:00 など］</td></tr>
+          <tr><th>定休日</th><td class="todo">［曜日］</td></tr>
+          <tr><th>予約</th><td>完全予約制</td></tr>
+          <tr><th>駐車場</th><td class="todo">［あり ○台／なし］</td></tr>
+          <tr><th>アクセス</th><td class="todo">［例：JR厚狭駅から車で○分］</td></tr>
+          <tr><th>お支払い</th><td class="todo">［現金・キャッシュレス決済の種類］</td></tr>
+        </table>
+        <div class="ph" role="img" aria-label="地図の差し替え位置">［Googleマップ］<br>地図の埋め込みコードを入れる位置</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESERVE -->
+  <section class="reserve" id="reserve">
+    <div class="wrap">
+      <h2>ご予約・ご相談はお気軽に</h2>
+      <p>予約制のため、事前のご連絡をお願いいたします。</p>
+      <div class="actions">
+        <a class="btn btn-fill" href="#">LINEで予約する</a>
+        <a class="btn btn-line" href="#">電話する［電話番号］</a>
+        <a class="btn btn-line" href="#">Instagram</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© キウ　山口県山陽小野田市厚狭</div>
+</footer>
+
+<div class="sp-bar">
+  <a class="btn btn-fill" href="#reserve">予約する</a>
+  <a class="btn btn-line" href="#access">アクセス</a>
+</div>
+
+</body>
+</html>
