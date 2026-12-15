@@ -7,6 +7,11 @@
 
 編集を始めるときにここへ記入し、終わったら消す。
 
+## 別件：EITO 教務主任アシスト（2026-12-15 Claude Code、ブランチ claude/clever-faraday-cmspop）
+- 研究発表とは別のプロジェクト。フォルダ `EITO_教務主任アシスト/`（README.md・CLAUDE.md を先に読む）。
+- マクロなし .xlsx は完成（LibreOffice 検証：必須テスト 合格24・未検証1）。Pro 版 VBA はソースのみで Excel 実機で未検証、.xlsm は作っていない。
+- 残り：Excel 実機での確認（docs/Pro版_導入手順.md の V1〜V8、テスト No.24）、Codex レビュー（未実施）。
+
 ## 次のチャットへの引き継ぎ（2026-11-24 Claude Code、第7版まで完了）
 
 ### 最初にすること
