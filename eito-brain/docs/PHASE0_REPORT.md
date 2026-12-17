@@ -133,3 +133,15 @@
 2. 2章 A〜F のシート変更（右端への列追加・SETTINGS 更新）を行ってよいか。
 3. AI は Gemini（有料枠）と OpenAI のどちらにするか。
 4. GREEN の判定基準：「タイトル先頭が EITO思考ログ」かつ「話者ラベルが1種類」かつ「ローカルの語句検査で該当なし」でよいか。
+
+## 8. 決定事項（2026-12-17 本人承認）
+
+1. EITO BRAIN は別の非公開リポジトリに移す。
+2. シートの右端に列を追加し、SETTINGS を更新した（既存の列・データは変更なし）。
+   - RAW_LOG：話者／録音タイトル／判定理由／処理ID
+   - DAILY_SUMMARY：明示された事実／SNS投稿候補／関連する過去ID
+   - THINKING・VALUES・DECISIONS・IDEAS・KNOWLEDGE・LANGUAGE・ACTIONS：区分（本人明言／AI推論の選択式）／処理ID
+   - 承認状態の列（THINKING・VALUES・DECISIONS・KNOWLEDGE・LANGUAGE・SKILLS）：未承認／承認／却下 の選択式
+   - SETTINGS：DEDUP＝発言ID（録音ID_開始秒_終了秒）、AI_PROVIDER＝OpenAI、GREEN_RULE を追加
+3. AI は OpenAI を使う。
+4. GREEN の判定基準は「タイトル先頭が EITO思考ログ／話者が1人／ローカルの語句検査に該当なし」の3条件。

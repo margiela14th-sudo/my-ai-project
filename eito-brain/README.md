@@ -54,9 +54,10 @@ bash scripts/phase0_check.sh
 3. スプレッドシートをサービスアカウントのメールアドレスに「編集者」で共有する。
 4. `~/.config/eito-brain/.env` の `EITO_SHEET_ID` にシートIDを書く。
 
-### 4. AI API
-- Gemini を使う場合は **請求先を設定した有料枠のキー**（無料枠は入力が製品改善に使われうる）。OpenAI でもよい。
-- `.env` の `EITO_AI_PROVIDER` とキーを設定し、各社の画面で **月の予算上限・アラート** を設定する。
+### 4. AI API（OpenAI）
+1. OpenAI の API 管理画面（platform）で API キーを作る。プロジェクト単位のキーにし、権限は必要最小限にする。
+2. `~/.config/eito-brain/.env` の `OPENAI_API_KEY` に書く（リポジトリには書かない）。
+3. 管理画面で **月の利用上限（予算）とアラート** を設定する。
 
 ### 5. LINE Messaging API（Phase 4）
 1. LINE Developers で Messaging API チャネルを作り、チャネルアクセストークン（長期）を発行。
