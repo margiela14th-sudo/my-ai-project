@@ -23,6 +23,32 @@ const m=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}
 for(const[u,v]of Object.entries(links)){await m.goto('about:blank');await m.goto(url+u.slice(u.indexOf('#')));assert.equal(await m.textContent('#slot .v'),v);assert(await m.isHidden('#again'));assert.equal(await m.locator('#qr').count(),0);}
 if(shots)await m.screenshot({path:`${shots}/got.png`});
 await m.goto('about:blank');await m.goto(url+'#k-xxx');assert.match(await m.textContent('#slot'),/見つかりません/);
+// みんなで引く：1つのQRコードから、1台につき1回だけ
+await p.click('#all');const hiku=await p.getAttribute('#qr','data-url');assert(hiku.endsWith('#hiku'));
+for(const[w,h]of[[360,640],[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});
+ assert(await p.evaluate(()=>{const q=document.querySelector('#qr').getBoundingClientRect(),a=document.querySelector('#again').getBoundingClientRect();return q.top>=0&&q.left>=0&&q.right<=innerWidth&&a.bottom<=innerHeight}),`共通QR ${w}x${h}`);
+ if(shots)await p.screenshot({path:`${shots}/all_${w}.png`});}
+await p.click('#again');assert.equal(await p.locator('#view').isHidden(),true);
+const got=new Set();
+for(let n=0;n<12;n++){// 別々のスマホ12台
+ const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),s=await c.newPage();
+ const open=async h=>{await s.goto('about:blank');await s.goto(url+h)};
+ await open('#hiku');assert(await s.isHidden('#all'));assert(await s.isVisible('#once'));
+ if(shots&&!n)await s.screenshot({path:`${shots}/hiku.png`});
+ await s.click('#draw');await s.waitForSelector('#view:not([hidden])');const v=await s.textContent('#slot .v');got.add(v);
+ assert(await s.isHidden('#again'));
+ await s.keyboard.press('Escape');assert(await s.isVisible('#view'));
+ await s.reload();assert.equal(await s.textContent('#slot .v'),v,'開き直しても同じ');
+ for(let k=0;k<3;k++){await open('#hiku');assert(await s.isVisible('#view'));assert.equal(await s.textContent('#slot .v'),v,'読み取り直しても同じ');}
+ if(shots&&!n)await s.screenshot({path:`${shots}/mine.png`});
+ await c.close();}
+assert(got.size>1,'人によってちがう');
+// 公開ページ（枠の中）は、#hiku がなくても1人1回。#sensei なら何回でも
+const c=await b.newContext(),f=await c.newPage(),fs=require('fs');
+await c.route('http://omikuji.test/**',r=>r.fulfill({contentType:'text/html',body:r.request().url().includes('inner')?fs.readFileSync(path.join(__dirname,'新年おみくじ.html'),'utf8'):'<iframe src="/inner" width=900 height=700></iframe><iframe src="/inner#sensei" width=900 height=700></iframe>'}));
+await f.goto('http://omikuji.test/');await f.waitForLoadState();
+const[f1,f2]=f.frames().slice(1);assert(await f1.isVisible('#once'));assert(await f2.isVisible('#all'));
+await c.close();
 for(const[w,h]of[[360,640],[390,844],[720,800],[1280,720],[1920,1080]]){
  await p.setViewportSize({width:w,height:h});await p.click('#draw');await p.waitForSelector('#view:not([hidden])');
  const o=await p.evaluate(()=>{const r=e=>document.querySelector(e).getBoundingClientRect(),s=r('#slot .slip'),a=r('#again'),q=r('#qr');return q.left>=s.right&&q.right<=innerWidth&&q.top>=0&&q.bottom<=innerHeight&&s.left>=0&&s.right<=innerWidth&&s.top>=0&&a.bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth});
