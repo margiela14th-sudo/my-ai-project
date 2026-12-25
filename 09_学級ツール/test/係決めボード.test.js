@@ -9,6 +9,7 @@ const out = process.argv[2];
   const p = await ctx.newPage();
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   await p.addInitScript(() => { window.print = () => {}; });
+  await p.clock.setFixedTime(new Date(2027, 0, 13, 10)); // 水曜日
   await p.goto('file://' + path.join(__dirname, '..', '係決めボード.html'));
   const shot = n => out && p.screenshot({ path: path.join(out, n + '.png') });
   const mag = n => p.locator(`.mag:not(.ghost)`, { hasText: n });
@@ -68,7 +69,7 @@ const out = process.argv[2];
   await mag('佐藤 次').click(); await slot('掲示係').locator('h2 button').click();
   await p.click('[data-v=rec]');
   const rows = await p.locator('#recTable tr').allInnerTexts();
-  assert.equal(rows[0], '番号\t名前\t1学期 係\t2学期 係\t2学期 掃除');
+  assert.equal(rows[0], '番号\t名前\t1学期 係\t2学期 係\t2学期 班');
   assert.equal(rows[2], '2\t佐藤 次\t黒板係\t掲示係\t未定');
   assert.ok(rows[3].startsWith('4\t<b>鈴木</b>'));
   const [dlf] = await Promise.all([p.waitForEvent('download'), p.click('#csv')]);
@@ -77,16 +78,57 @@ const out = process.argv[2];
   // 印刷（見本を全員配置した状態で A4 1枚に収まる）
   await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.evaluate(() => { const k = 'kakari-board-v1'; document.querySelector('#clear').click();
-    const s = JSON.parse(localStorage[k]); s.terms[0].boards.forEach(b => { let i = 0; b.slots.forEach(x => { for (let n = 0; n < x.cap; n++) b.place[s.roster[i++].id] = x.id; }); }); localStorage[k] = JSON.stringify(s); });
+    const s = JSON.parse(localStorage[k]); s.terms[0].boards.filter(b => b.kind !== 'group').forEach(b => { let i = 0; b.slots.forEach(x => { for (let n = 0; n < x.cap; n++) b.place[s.roster[i++].id] = x.id; }); }); localStorage[k] = JSON.stringify(s); });
   await p.reload();
   assert.equal(await p.locator('#done').isVisible(), true);
   await shot('4_完成');
-  for (const [v, n] of [['0', '係'], ['1', '掃除'], ['rec', '記録']]) {
+  for (const [v, n] of [['0', '係'], ['1', '班'], ['2', '掃除'], ['rec', '記録']]) {
     await p.click(`[data-v="${v}"]`); await p.click('#doPrint');
     const pdf = await p.pdf({ preferCSSPageSize: true, path: out && path.join(out, `印刷_${n}.pdf`) });
     assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1, n + 'が1枚に収まらない');
   }
   await shot('5_記録');
+
+  // 班の磁石と自動交代
+  const duty = () => p.locator('.slot').evaluateAll(a => a.map(x => [...x.querySelectorAll('.mag')].map(m => m.textContent).join('+')).join(' '));
+  const at = async (m, d) => { await p.clock.setFixedTime(new Date(2027, m - 1, d, 10)); await p.reload(); await p.click('[data-v="2"]'); };
+  await at(1, 17); assert.equal(await duty(), '1班 2班 3班 4班 5班 6班'); // 日曜まで同じ
+  assert.equal(await p.locator('#wk').innerText(), '1/11〜1/15 の担当');
+  assert.ok((await slot('教室').innerText()).includes('青木 はるか'));
+  await at(1, 18); assert.equal(await duty(), '6班 1班 2班 3班 4班 5班'); // 月曜に自動で交代
+  await shot('7_掃除');
+  await p.click('#next'); assert.equal(await duty(), '5班 6班 1班 2班 3班 4班');
+  await p.click('#prev'); await p.click('#prev'); assert.equal(await duty(), '1班 2班 3班 4班 5班 6班');
+  assert.ok(await p.locator('#prev').isDisabled()); await p.click('#now');
+  await p.click('#back1'); assert.equal(await duty(), '1班 2班 3班 4班 5班 6班'); await p.click('#undo');
+  // 交代した後の週に磁石を動かしても、その週は見たとおりになり、次の週はそこから1つ進む
+  await mag('6班').click(); await p.locator('#left').click();
+  assert.equal(await duty(), ' 1班 2班 3班 4班 5班'); assert.equal(await left(), 'まだの班　1班');
+  await mag('1班').click(); await slot('教室').locator('h2 button').click();
+  await mag('6班').click(); await slot('廊下').locator('h2 button').click();
+  assert.equal(await duty(), '1班 6班 2班 3班 4班 5班');
+  await p.click('#next'); assert.equal(await duty(), '5班 1班 6班 2班 3班 4班');
+  // 1か所に2つの班がいても、何週ずれていても、動かした結果がそのまま出る
+  await at(2, 1); await mag('1班').click(); await slot('廊下').locator('h2 button').click();
+  assert.ok((await slot('廊下').innerText()).includes('1班')); assert.equal(await slot('廊下').locator('.mag').count(), 2);
+  await slot('廊下').locator('.draw').click(); assert.equal(await slot('廊下').locator('.mag').count(), 1);
+  // 2週間ごと・交代しない
+  const every = async v => { await p.click('#set'); await p.locator('[data-b="2"] [data-k=every]').selectOption(v); await shot('8_設定'); await p.click('#ok'); };
+  await p.click('#clear'); await p.click('#now');
+  for (const [h, s] of [['1班', '教室'], ['2班', '廊下']]) { await mag(h).click(); await slot(s).locator('h2 button').click(); }
+  await every('0'); assert.equal(await p.locator('#week').isVisible(), false);
+  await p.click('[data-v=rec]'); assert.ok((await p.locator('#recTable tr').first().innerText()).includes('1学期 掃除'));
+  await p.click('[data-v="2"]'); await every('2');
+  assert.equal(await p.locator('#wk').innerText(), '1/25〜2/5 の担当');
+
+  // 前の版で保存した自分のクラスのデータを引き継ぐ
+  await p.evaluate(() => { localStorage['kakari-board-v1'] = JSON.stringify({ v: 1, sample: false, cls: '2年3組', cur: 0, roster: [{ id: 'a', no: 1, name: '見本 一' }],
+    terms: [{ name: '1学期', boards: [{ id: 'k', name: '係', place: { a: 's' }, slots: [{ id: 's', name: '黒板係', cap: 2 }] }, { id: 'c', name: '掃除', place: {}, slots: [{ id: 't', name: '教室', cap: 6 }] }] }, { name: '2学期', boards: null }] }); });
+  await p.reload();
+  assert.equal(await slot('黒板係').locator('.mag').innerText(), '見本 一');
+  await p.click('[data-v="2"]'); assert.equal(await left(), 'まだの班　6班');
+  await p.evaluate(() => localStorage.clear()); await p.reload();
+
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('[data-v="0"]'); await shot('6_スマホ');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);

@@ -40,6 +40,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16p
 .ghost{position:fixed;z-index:99;pointer-events:none;margin:0;transform:scale(1.12) rotate(-2deg);background:var(--yellow)}
 .seat{height:42px;border:1.5px dashed var(--line);border-radius:6px}
 .draw{width:100%;margin-top:8px;min-height:44px;border:0;border-radius:8px;background:var(--red);color:var(--ink);font-weight:bold}
+.g .mags{grid-template-columns:minmax(0,1fr)}.g .mag,.mag.han{font-size:20px;height:48px}
+.mem{font-size:15px;margin:6px 2px 0;line-height:1.45}
+.mem span{display:inline-block;margin-right:.8em}
+#week{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+#week strong{font-size:22px;margin-right:6px}
 #tray{position:sticky;top:12px;border:2px solid var(--line);border-radius:10px;padding:10px;max-height:calc(100vh - 24px);overflow:auto}
 #tray h2{font-size:18px;margin:0 0 8px}
 #done{font-size:20px;margin:8px 0;color:var(--yellow)}
@@ -57,13 +62,14 @@ dialog{width:min(900px,95vw);max-height:92vh;border:0;border-radius:12px;padding
 dialog::backdrop{background:#000a}
 dialog form{padding:20px}
 dialog h2{margin:0 0 12px}dialog h3{margin:18px 0 6px;font-size:18px}
-dialog input,dialog textarea{border:1.5px solid #8a978f;border-radius:6px;padding:7px 9px;background:#fff;width:100%}
+dialog input,dialog textarea,dialog select{border:1.5px solid #8a978f;border-radius:6px;padding:7px 9px;background:#fff;width:100%}
 dialog textarea{height:210px;resize:vertical}
 dialog p{margin:4px 0;font-size:15px;color:#46554d}
 dialog .btn{border-color:#8a978f}dialog .btn:hover{background:#e9efe9}
 dialog .btn.main{background:var(--board);color:#fff}
 .bd{border:1.5px solid #b9c4bc;border-radius:8px;padding:10px;margin:8px 0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 74px 44px;gap:6px;margin:6px 0;align-items:center}
+.opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:6px 0}.opt label{font-size:15px}
 .foot{position:sticky;bottom:0;background:#fff;padding:12px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 #print{display:none}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:10px}#slots{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}#tray{top:auto;bottom:0;background:var(--board);max-height:36vh;padding-right:36px}}
@@ -80,6 +86,9 @@ dialog .btn.main{background:var(--board);color:#fff}
  #print .post td,#print .post th{padding:2.2mm 4mm}
  #print .post th:first-child{width:36%}
  #print .post span{display:inline-block;min-width:7.5em;margin-right:1em}
+ #print .turn{font-size:11pt;margin-top:8mm}#print .turn th,#print .turn td{padding:1.5mm 2mm;text-align:center}
+ #print h3{margin:8mm 1mm -6mm;font-size:13pt}
+ #print .post .nm{min-width:0;margin-right:.9em}
  #print .roll{font-size:10.5pt}#print .roll td,#print .roll th{padding:1mm 2mm}
 }
 </style>
@@ -91,13 +100,17 @@ dialog .btn.main{background:var(--board);color:#fff}
   <nav class="tabs" id="tabs"></nav>
   <span class="space"></span>
   <button class="btn" id="undo">元に戻す</button>
-  <button class="btn" id="clear">全員もどす</button>
+  <button class="btn" id="clear">全部もどす</button>
   <button class="btn" id="set">設定</button>
   <button class="btn main" id="doPrint">印刷</button>
 </header>
 <div class="note" id="sample">今は見本（架空の名前）が入っています。「設定」で自分のクラスの名簿に入れ替えてください。</div>
 <main id="play">
-  <section id="slots" aria-label="係の表"></section>
+  <div><div id="week">
+    <strong id="wk"></strong>
+    <button class="btn" id="prev">◀ 前</button><button class="btn" id="now">今の担当</button><button class="btn" id="next">次 ▶</button>
+    <button class="btn" id="back1">担当を1つ戻す</button><button class="btn" id="fwd1">担当を1つ進める</button>
+  </div><section id="slots" aria-label="係の表"></section></div>
   <aside id="tray"><h2 id="left"></h2><p id="done">全員決まりました！</p><div class="mags" id="traymags"></div></aside>
 </main>
 <section id="rec" hidden>
@@ -115,7 +128,7 @@ dialog .btn.main{background:var(--board);color:#fff}
   <p>1行に1人。Excelの名簿から「番号・名前」または「名前」の列をコピーして、そのまま貼り付けられます。</p>
   <textarea id="fRoster" aria-label="名簿"></textarea>
   <h3>表の内容（<span id="fTerm"></span>）</h3>
-  <p>数字は定員です。</p>
+  <p>数字は定員です（班の磁石を使う表では、担当する班の数）。</p>
   <div id="fBoards"></div>
   <button type="button" class="btn" id="addBoard">＋ 表を追加（委員会、給食当番など）</button>
   <h3>期間を追加</h3>
@@ -135,25 +148,65 @@ const $=i=>document.getElementById(i), KEY='kakari-board-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>'i'+Math.random().toString(36).slice(2,10);
 const mk=(name,s)=>({id:uid(),name,place:{},slots:s.split(',').map(x=>{const[n,c]=x.split(':');return{id:uid(),name:n,cap:+c}})});
+const day=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d)};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const monday=(d=new Date())=>ymd(plus(d,-((d.getDay()+6)%7)));
+const newRot=()=>({start:monday(),every:1,adj:0});
+/* 表の種類 kind：なし＝一人ずつの磁石、'han'＝班分けの表、'group'＝班の磁石を使う表 */
+const mkHan=cap=>({...mk('班',[1,2,3,4,5,6].map(i=>`${i}班:${cap}`).join()),kind:'han'});
+const sampleClean=han=>{const b={...mk('掃除','教室:1,廊下:1,階段・昇降口:1,理科室:1,音楽室:1,トイレ:1'),kind:'group',rot:newRot()};han.slots.forEach((h,i)=>{if(b.slots[i])b.place[h.id]=b.slots[i].id});return b};
+const fillHan=(han,roster)=>roster.forEach((p,i)=>han.place[p.id]=han.slots[Math.min(5,Math.floor(i/5))].id);
+const migrate=s=>{ // 班の機能がなかった版のデータを引き継ぐ
+  if(!s.g)s.terms.forEach(t=>{
+    if(!t.boards)return;
+    const han=mkHan(Math.max(1,Math.ceil(s.roster.length/6)));
+    if(s.sample)fillHan(han,s.roster);
+    let i=t.boards.findIndex(b=>b.name==='掃除');
+    if(i<0)i=t.boards.length;
+    else if(s.sample)t.boards[i]=sampleClean(han);
+    else if(!Object.keys(t.boards[i].place).length){Object.assign(t.boards[i],{kind:'group',rot:newRot()});t.boards[i].slots.forEach(x=>x.cap=1)}
+    t.boards.splice(i,0,han);
+  });
+  s.g=1;return s;
+};
 const sampleState=()=>{
   const roster='青木 はるか,石川 たける,上田 みお,江口 りく,大野 さくら,加藤 そうた,木村 ゆい,久保 あおい,小林 だいち,斉藤 ひな,坂本 れん,清水 ことね,杉山 ゆうと,高橋 めい,田中 かいと,千葉 りお,土屋 はやと,中川 あかり,西村 しょう,野口 ななみ,橋本 こうき,原田 ゆな,平野 じん,藤井 まお,松本 いつき,三浦 さき,村上 けんと,森田 ひより,山口 あさひ,渡辺 すず'.split(',').map((name,i)=>({id:uid(),no:i+1,name}));
-  const boards=[mk('係','学級委員:2,黒板係:2,配付係:2,掲示係:2,国語係:2,社会係:2,数学係:2,理科係:2,英語係:2,音楽係:2,美術係:2,保健体育係:2,技術・家庭係:2,生き物係:2,レク係:2'),
-    mk('掃除','教室:6,廊下:3,階段:3,理科室:4,音楽室:4,トイレ:4,昇降口:3,体育館前:3')];
+  const boards=[mk('係','学級委員:2,黒板係:2,配付係:2,掲示係:2,国語係:2,社会係:2,数学係:2,理科係:2,英語係:2,音楽係:2,美術係:2,保健体育係:2,技術・家庭係:2,生き物係:2,レク係:2'),mkHan(5)];
+  fillHan(boards[1],roster);boards.push(sampleClean(boards[1]));
   [[0,1],[2,0],[4,0],[5,14],[8,6],[10,6],[13,6],[16,11],[20,3]].forEach(([p,s])=>boards[0].place[roster[p].id]=boards[0].slots[s].id);
-  return{v:1,sample:true,cls:'1年1組',roster,cur:0,terms:[{name:'1学期',boards},{name:'2学期',boards:null},{name:'3学期',boards:null}]};
+  return{v:1,g:1,sample:true,cls:'1年1組',roster,cur:0,terms:[{name:'1学期',boards},{name:'2学期',boards:null},{name:'3学期',boards:null}]};
 };
 const valid=s=>s&&s.v===1&&Array.isArray(s.roster)&&Array.isArray(s.terms)&&s.terms[s.cur]&&Array.isArray(s.terms[s.cur].boards);
 let S,view=0,sel=null,hist=[],draft,saveBroken=false;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!valid(S))S=sampleState();
+S=valid(S)?migrate(S):sampleState();
 
 const boards=()=>S.terms[S.cur].boards, board=()=>boards()[view];
-const inSlot=(b,s)=>S.roster.filter(p=>b.place[p.id]===s.id);
+const hanOf=bs=>bs.find(b=>b.kind==='han');
+const items=(b,bs=boards())=>b.kind==='group'?hanOf(bs).slots:S.roster;
+/* 交代：今うまっている場所を上から順に並べ、班を n 個ずつ次の場所へ送る（最後の次は先頭） */
+function rotate(b,place,n,bs=boards()){
+  const pos=b.slots.map(s=>s.id),ids=new Set(items(b,bs).map(h=>h.id));
+  const e=Object.entries(place).filter(([h,s])=>ids.has(h)&&pos.includes(s)).sort((x,y)=>pos.indexOf(x[1])-pos.indexOf(y[1])),L=e.length;
+  return Object.fromEntries(e.map(([,s],j)=>[e[(((j-n)%L)+L)%L][0],s]));
+}
+let look=0; // 「今の担当」からいくつ先（前）を見ているか
+const nowTurn=b=>b.rot.every?Math.max(0,Math.floor(Math.round((day(ymd(new Date()))-day(b.rot.start))/864e5)/(7*b.rot.every))):0;
+const turn=b=>Math.max(0,nowTurn(b)+look);
+const span=(b,k)=>{const n=7*b.rot.every,a=plus(day(b.rot.start),k*n),z=plus(a,n-3),f=d=>`${d.getMonth()+1}/${d.getDate()}`;return[f(a),f(z)]};
+const placeAt=(b,k,bs)=>b.kind==='group'?rotate(b,b.place,b.rot.every?k+b.rot.adj:0,bs):b.place;
+const shown=b=>b.kind==='group'?placeAt(b,turn(b)):b.place;
+const inSlot=(b,s,pl=shown(b))=>items(b).filter(p=>pl[p.id]===s.id);
+const members=h=>S.roster.filter(p=>hanOf(boards()).place[p.id]===h.id);
+/* 見えている並びを直す。班の表では、その週がその並びになるように元の並びへ逆算する */
+const edit=f=>{const b=board();if(b.kind!=='group')return f(b.place);const n=b.rot.every?turn(b)+b.rot.adj:0,pl=shown(b);f(pl);b.place=rotate(b,pl,-n)};
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveBroken)toast('このブラウザでは自動保存できません。「設定」から控えを保存してください');saveBroken=true}};
 const change=f=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();f();store();render()};
 let tt;const toast=(m,ms=3500)=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms)};
 
-const mag=p=>`<button class="mag ${p.name.length>9?'xl':p.name.length>6?'l':''} ${sel===p.id?'sel':''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`;
+const COL=['#ffd0c9','#ffe39a','#cdeeb0','#b8e4f5','#dccdf7','#ffd3a6','#f7c6e2','#d9dcd4'];
+const mag=p=>`<button ${board().kind==='group'?`style="background:${COL[items(board()).indexOf(p)%8]}"`:''} class="mag ${board().kind==='group'?'han':''} ${p.name.length>9?'xl':p.name.length>6?'l':''} ${sel===p.id?'sel':''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`;
 function render(){
   if(view!=='rec'&&!board())view=0;
   const rec=view==='rec';
@@ -164,19 +217,27 @@ function render(){
   $('undo').disabled=!hist.length;
   $('clear').hidden=rec;$('play').hidden=rec;$('rec').hidden=!rec;
   if(rec){$('recTable').innerHTML=recHTML();return}
-  const b=board();
+  const b=board(),grp=b.kind==='group',u=grp?'班':'人',pl=shown(b),rot=grp&&b.rot.every>0;
+  $('week').hidden=!rot;
+  if(rot){
+    const k=turn(b),[a,z]=span(b,k);
+    $('wk').textContent=`${a}〜${z} の担当`;
+    $('prev').disabled=k===0;$('now').setAttribute('aria-pressed',k===nowTurn(b));
+  }
+  $('slots').className=grp?'g':'';
   $('slots').innerHTML=b.slots.map(s=>{
-    const m=inSlot(b,s),over=m.length>s.cap;
-    return`<div class="slot ${over?'over':''}" data-s="${esc(s.id)}"><h2><button>${esc(s.name)}</button><span class="cnt">${m.length} / ${s.cap}人</span></h2><div class="mags">${m.map(mag).join('')}${'<div class="seat"></div>'.repeat(Math.max(0,s.cap-m.length))}</div>${over?`<button class="draw" data-d="${esc(s.id)}">抽選で${s.cap}人に決める</button>`:''}</div>`}).join('');
-  const rest=S.roster.filter(p=>!b.slots.some(s=>s.id===b.place[p.id]));
-  $('left').textContent=`まだの人　${rest.length}人`;
-  $('done').hidden=rest.length>0||!S.roster.length||b.slots.some(s=>inSlot(b,s).length>s.cap);
+    const m=inSlot(b,s,pl),over=m.length>s.cap;
+    return`<div class="slot ${over?'over':''}" data-s="${esc(s.id)}"><h2><button>${esc(s.name)}</button><span class="cnt">${m.length} / ${s.cap}${u}</span></h2><div class="mags">${m.map(mag).join('')}${'<div class="seat"></div>'.repeat(Math.max(0,s.cap-m.length))}</div>${grp?m.map(h=>`<div class="mem">${members(h).map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`).join(''):''}${over?`<button class="draw" data-d="${esc(s.id)}">抽選で${s.cap}${u}に決める</button>`:''}</div>`}).join('');
+  const rest=items(b).filter(p=>!b.slots.some(s=>s.id===pl[p.id]));
+  $('left').textContent=`まだの${u}　${rest.length}${u}`;
+  $('done').textContent=grp?'全部の班が決まりました！':'全員決まりました！';
+  $('done').hidden=rest.length>0||!items(b).length||b.slots.some(s=>inSlot(b,s,pl).length>s.cap);
   $('traymags').innerHTML=rest.map(mag).join('');
 }
 function put(pid,sid){ // sid が null なら「まだの人」へ戻す
   sel=null;
-  if((board().place[pid]??null)===sid)return render();
-  change(()=>{if(sid)board().place[pid]=sid;else delete board().place[pid]});
+  if((shown(board())[pid]??null)===sid)return render();
+  change(()=>edit(pl=>{if(sid)pl[pid]=sid;else delete pl[pid]}));
 }
 
 /* 磁石の操作。指ごとに追うので、電子黒板で何人か同時に動かせる */
@@ -226,15 +287,17 @@ function draw(sid){
   const b=board(),s=b.slots.find(x=>x.id===sid),m=inSlot(b,s);
   for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[m[i],m[j]]=[m[j],m[i]]}
   sel=null;
-  change(()=>m.slice(s.cap).forEach(p=>delete b.place[p.id]));
+  change(()=>edit(pl=>m.slice(s.cap).forEach(p=>delete pl[p.id])));
   toast(s.cap?`${s.name}は ${m.slice(0,s.cap).map(p=>p.name).join('、')} に決定！`:`${s.name}の定員は0人です`,7000);
 }
 
 /* 名簿順の記録と印刷 */
 function recRows(){
   const cols=[];
-  S.terms.forEach((t,i)=>t.boards?.forEach(b=>{if(i===S.cur||Object.keys(b.place).length)cols.push([t.name,b])}));
-  return[['番号','名前',...cols.map(([t,b])=>`${t} ${b.name}`)],...S.roster.map(p=>[p.no,p.name,...cols.map(([,b])=>b.slots.find(s=>s.id===b.place[p.id])?.name||'')])];
+  S.terms.forEach((t,i)=>t.boards?.forEach(b=>{if(b.kind==='group'&&b.rot.every)return; // 交代する表は1か所に決まらないので、班だけを記録する
+    if(i!==S.cur&&!Object.keys(b.place).length)return;
+    const h=hanOf(t.boards);cols.push([t.name,b,p=>b.place[b.kind==='group'?h.place[p.id]:p.id]])}));
+  return[['番号','名前',...cols.map(([t,b])=>`${t} ${b.name}`)],...S.roster.map(p=>[p.no,p.name,...cols.map(([,b,at])=>b.slots.find(s=>s.id===at(p))?.name||'')])];
 }
 function recHTML(){
   const[h,...r]=recRows();
@@ -242,8 +305,11 @@ function recHTML(){
 }
 function preparePrint(){
   if(view==='rec')return $('print').innerHTML=recHTML();
-  const b=board();
-  $('print').innerHTML=`<h2>${esc(S.cls)}　${esc(S.terms[S.cur].name)}　${esc(b.name)}</h2><table class="post ${b.slots.length>16?'many':''}"><tbody>${b.slots.map(s=>`<tr><th>${esc(s.name)}</th><td>${inSlot(b,s).map(p=>`<span>${esc(p.name)}</span>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+  const b=board(),grp=b.kind==='group',rot=grp&&b.rot.every>0,k=rot?turn(b):0;
+  const cell=(s,m)=>grp?m.map(h=>`<div><b>${esc(h.name)}</b>　${members(h).map(p=>`<span class="nm">${esc(p.name)}</span>`).join('')}</div>`).join(''):m.map(p=>`<span>${esc(p.name)}</span>`).join('');
+  const ks=[0,1,2,3,4,5,6,7].map(i=>k+i),pls=rot?ks.map(i=>placeAt(b,i)):[];
+  const table=rot?`<h3>交代表</h3><table class="turn"><thead><tr><th></th>${ks.map(i=>`<th>${span(b,i)[0]}〜</th>`).join('')}</tr></thead><tbody>${b.slots.map(s=>`<tr><th>${esc(s.name)}</th>${pls.map(pl=>`<td>${inSlot(b,s,pl).map(h=>esc(h.name)).join('・')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
+  $('print').innerHTML=`<h2>${esc(S.cls)}　${esc(S.terms[S.cur].name)}　${esc(b.name)}${rot?`（${span(b,k).join('〜')}）`:''}</h2><table class="post ${b.slots.length>16||grp?'many':''}"><tbody>${b.slots.map(s=>`<tr><th>${esc(s.name)}</th><td>${cell(s,inSlot(b,s))}</td></tr>`).join('')}</tbody></table>${table}`;
 }
 addEventListener('beforeprint',preparePrint);
 $('doPrint').onclick=()=>{preparePrint();print()};
@@ -256,12 +322,18 @@ $('copy').onclick=async()=>{
 };
 
 /* 上のボタン */
-$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;view=v==='rec'?v:+v;sel=null;render()};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;view=v==='rec'?v:+v;sel=null;look=0;render()};
 $('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());sel=null;store();render()}};
-$('clear').onclick=()=>{sel=null;change(()=>board().place={});toast('全員を「まだの人」に戻しました。「元に戻す」で取り消せます')};
-const blank=bs=>bs.map(b=>({...structuredClone(b),place:{}}));
+$('clear').onclick=()=>{sel=null;change(()=>board().place={});toast('磁石を全部戻しました。「元に戻す」で取り消せます')};
+const blank=bs=>bs.map(b=>({...structuredClone(b),place:{},...(b.rot&&{rot:{...b.rot,start:monday(),adj:0}})}));
+$('prev').onclick=()=>{look=turn(board())-nowTurn(board())-1;sel=null;render()};
+$('next').onclick=()=>{look++;sel=null;render()};
+$('now').onclick=()=>{look=0;sel=null;render()};
+const shift=n=>{sel=null;change(()=>board().rot.adj+=n);toast('この先の担当も、まとめて1つずれました')};
+$('back1').onclick=()=>shift(-1);$('fwd1').onclick=()=>shift(1);
+let today=monday();setInterval(()=>{if(monday()!==today&&!drags.size){today=monday();render()}},60000); // 開いたままでも週が変われば交代
 $('term').onchange=e=>{
-  const i=+e.target.value;sel=null;
+  const i=+e.target.value;sel=null;look=0;
   change(()=>{if(!S.terms[i].boards)S.terms[i].boards=blank(boards());S.cur=i});
 };
 
@@ -284,10 +356,10 @@ function mergeRoster(next){ // 名前で照合。大半が同じ名簿のとき�
 const rosterText=()=>S.roster.map(p=>p.no+' '+p.name).join('\n');
 function drawDraft(){
   const n=parseRoster($('fRoster').value).length;
-  $('fBoards').innerHTML=draft.map((b,i)=>`<div class="bd" data-b="${i}"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input data-k="bname" value="${esc(b.name)}" aria-label="表の名前" style="font-weight:bold">${draft.length>1?'<button type="button" class="btn" data-a="delb">この表を消す</button>':''}</div>${b.slots.map((s,j)=>`<div class="row" data-j="${j}"><input data-k="name" value="${esc(s.name)}" aria-label="名前" placeholder="係や場所の名前"><input data-k="cap" type="number" min="0" max="99" value="${s.cap}" aria-label="定員"><button type="button" class="btn" data-a="dels" aria-label="この行を消す">×</button></div>`).join('')}<button type="button" class="btn" data-a="adds">＋ 行を追加</button><p class="sum"></p></div>`).join('');
+  $('fBoards').innerHTML=draft.map((b,i)=>`<div class="bd" data-b="${i}"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input data-k="bname" value="${esc(b.name)}" aria-label="表の名前" style="font-weight:bold">${b.kind!=='han'&&draft.length>2?'<button type="button" class="btn" data-a="delb">この表を消す</button>':''}</div>${b.kind==='han'?'<p>ここで班の数と名前を決めます。だれがどの班かは、「班」の画面で名前の磁石を置いて決めます。</p>':`<div class="opt"><label>使う磁石<select data-k="kind"><option value="">一人ずつ</option><option value="group" ${b.kind?'selected':''}>班ごと</option></select></label>${b.kind?`<label>交代<select data-k="every">${[[1,'毎週'],[2,'2週間ごと'],[4,'4週間ごと'],[0,'交代しない']].map(([v,t])=>`<option value="${v}" ${b.rot.every===v?'selected':''}>${t}</option>`).join('')}</select></label><label>交代を始める週<input type="date" data-k="start" value="${esc(b.rot.start)}"></label>`:''}</div>`}${b.slots.map((s,j)=>`<div class="row" data-j="${j}"><input data-k="name" value="${esc(s.name)}" aria-label="名前" placeholder="係や場所の名前"><input data-k="cap" type="number" min="0" max="99" value="${s.cap}" aria-label="定員"><button type="button" class="btn" data-a="dels" aria-label="この行を消す">×</button></div>`).join('')}<button type="button" class="btn" data-a="adds">＋ 行を追加</button><p class="sum"></p></div>`).join('');
   sums(n);
 }
-const sums=n=>document.querySelectorAll('.sum').forEach((e,i)=>e.textContent=`定員の合計 ${draft[i].slots.reduce((a,s)=>a+s.cap,0)}人 ／ 名簿 ${n}人`);
+const sums=n=>document.querySelectorAll('.sum').forEach((e,i)=>{const g=draft[i].kind==='group',c=draft[i].slots.reduce((a,s)=>a+s.cap,0);e.textContent=g?`担当の合計 ${c}班 ／ 班の数 ${hanOf(draft).slots.length}班`:`定員の合計 ${c}人 ／ 名簿 ${n}人`});
 $('set').onclick=()=>{
   draft=structuredClone(boards());
   $('fClass').value=S.cls;$('fRoster').value=rosterText();$('fNewTerm').value='';$('fTerm').textContent=S.terms[S.cur].name;
@@ -297,6 +369,9 @@ $('fRoster').oninput=()=>sums(parseRoster($('fRoster').value).length);
 $('fBoards').oninput=e=>{
   const b=draft[e.target.closest('.bd').dataset.b],k=e.target.dataset.k;
   if(k==='bname')b.name=e.target.value;
+  else if(k==='kind'){b.place={};if(e.target.value){b.kind='group';b.rot=newRot();b.slots.forEach(s=>s.cap=1)}else{delete b.kind;delete b.rot}return drawDraft()}
+  else if(k==='every')b.rot.every=+e.target.value;
+  else if(k==='start')b.rot.start=e.target.value?monday(day(e.target.value)):monday();
   else{const s=b.slots[e.target.closest('.row').dataset.j];s[k]=k==='cap'?Math.min(99,Math.max(0,Math.floor(+e.target.value)||0)):e.target.value}
   sums(parseRoster($('fRoster').value).length);
 };
@@ -314,16 +389,17 @@ $('fClass').onkeydown=$('fNewTerm').onkeydown=$('fBoards').onkeydown=e=>{if(e.ke
 $('cancel').onclick=()=>$('dlg').close();
 $('ok').onclick=()=>{
   const next=parseRoster($('fRoster').value),edited=$('fRoster').value.trim()!==rosterText();
-  sel=null;
+  sel=null;look=0;
   change(()=>{
     S.cls=$('fClass').value.trim()||'クラス';
     draft.forEach(b=>{
       b.name=b.name.trim()||'表';b.slots=b.slots.filter(s=>s.name.trim());
+      if(b.kind==='group'&&!b.rot.every)b.rot.adj=0;
       for(const p in b.place)if(!b.slots.some(s=>s.id===b.place[p]))delete b.place[p];
     });
     S.terms[S.cur].boards=draft;
     if(edited){
-      if(S.sample){S.terms.forEach(t=>t.boards?.forEach(b=>b.place={}));S.roster=[];S.sample=false}
+      if(S.sample){S.terms.forEach(t=>t.boards?.forEach(b=>{if(b.kind!=='group')b.place={}}));S.roster=[];S.sample=false}
       S.roster=mergeRoster(next);
     }
     const t=$('fNewTerm').value.trim();
@@ -338,7 +414,7 @@ $('file').onchange=async e=>{
   let n;try{n=JSON.parse(await f.text())}catch(x){}
   $('dlg').close();
   if(!valid(n))return toast('このファイルは読み込めませんでした。係決めボードの控えを選んでください');
-  sel=null;view=0;change(()=>S=n);toast('控えを読み込みました');
+  sel=null;view=0;look=0;change(()=>S=migrate(n));toast('控えを読み込みました');
 };
 render();
 }
