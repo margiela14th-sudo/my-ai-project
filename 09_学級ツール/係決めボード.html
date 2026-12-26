@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>係決めボード</title>
 <style>
-/* 通信なし・外部ファイルなし。名前はこのブラウザの中だけに保存される */
+/* 外部ファイルなし。「スプレッドシート連携」をつながない限り通信せず、名前はこのブラウザの中だけに保存される */
 body,.poster{--cloud:url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 520 260%22 width=%22520%22 height=%22260%22><g fill='%23fff' opacity='.85'><path d='M60 90a24 24 0 0 1 6-47 34 34 0 0 1 64-6 27 27 0 0 1 30 53z'/><path d='M330 200a18 18 0 0 1 4-35 26 26 0 0 1 48-5 20 20 0 0 1 24 40z'/></g></svg>");--grass:url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 300 46%22 width=%22300%22 height=%2246%22><path d='M0 34Q75 20 150 34T300 34V46H0z' fill='%237cc576'/><path d='M40 46V22' stroke='%233f8f4a' stroke-width='3'/><path d='M32 8l5 5 3-6 3 6 5-5v10a8 8 0 0 1-16 0z' fill='%23ff8a7a'/><path d='M66 46V22' stroke='%233f8f4a' stroke-width='3'/><path d='M58 8l5 5 3-6 3 6 5-5v10a8 8 0 0 1-16 0z' fill='%23ffc94d'/><path d='M190 46V22' stroke='%233f8f4a' stroke-width='3'/><path d='M182 8l5 5 3-6 3 6 5-5v10a8 8 0 0 1-16 0z' fill='%23b79cf0'/><path d='M250 46V22' stroke='%233f8f4a' stroke-width='3'/><path d='M242 8l5 5 3-6 3 6 5-5v10a8 8 0 0 1-16 0z' fill='%23ff9fc0'/></svg>")}
 :root{--ink:#2b2a33;--yellow:#ffd95a;--red:#c93c26;--line:#b9b4a6;--bunting:url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 40%22 width=%22240%22 height=%2240%22><path d='M0 5Q120 21 240 5' fill='none' stroke='%238a6a45' stroke-width='2'/><path d='M4 7h32l-16 25z' fill='%23ff8a7a'/><path d='M44 11h32l-16 25z' fill='%23ffc94d'/><path d='M84 13h32l-16 25z' fill='%237fcf8a'/><path d='M124 13h32l-16 25z' fill='%236bbcf0'/><path d='M164 11h32l-16 25z' fill='%23b79cf0'/><path d='M204 7h32l-16 25z' fill='%23ffa45c'/></svg>");
  --bg:radial-gradient(ellipse at 25% 20%,#3a7a60 0,transparent 55%),radial-gradient(ellipse at 80% 75%,#2f6d54 0,transparent 50%),#255f49;--fg:#fbfdf6;--rail:#c48f4e;--foot:url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 260 46%22 width=%22260%22 height=%2246%22><g><rect x='10' y='22' width='44' height='9' rx='3' fill='%23fff'/><rect x='62' y='22' width='34' height='9' rx='3' fill='%23ffe27a'/><rect x='104' y='22' width='40' height='9' rx='3' fill='%23ff9f95'/><rect x='165' y='8' width='76' height='12' rx='3' fill='%234a6fa5'/><rect x='165' y='19' width='76' height='12' rx='2' fill='%23f0e6d2'/></g></svg>");--traybg:#d9ad72}
@@ -63,6 +63,26 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:14p
 #send{display:block;margin:12px auto 0;font-size:20px;min-height:52px}
 #sent{font-size:17px;text-align:center;margin:10px 0 0;font-weight:bold}
 .locked .mag,.locked .slot{cursor:default}
+.mag.me{outline:4px solid #1674d1;outline-offset:1px}
+#obs{padding:14px 16px}
+#obs .paper{padding:14px}
+#obs .bar label{display:flex;gap:8px;align-items:center}#obs .bar input{width:84px;min-height:44px;border:0;border-radius:10px;padding:4px 10px;color:var(--ink);background:#fff}
+.ob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 20px;padding:14px 0;border-top:2px solid #e3dbc5}
+.ob:first-child{border-top:0}
+.ob h3{margin:0 0 4px;font-size:19px}.ob p{margin:0 0 6px;font-size:15px;color:#444}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:15px}
+.chips b{min-width:2.6em}
+.chips button{min-height:38px;border:1.5px solid #b9b4a6;border-radius:19px;background:#fff;padding:2px 12px;color:#222}
+.chips button[aria-pressed=true]{background:var(--yellow);border-color:#a47c00;font-weight:bold}
+.ob textarea{width:100%;border:1.5px solid #8a978f;border-radius:8px;padding:8px 10px;color:#000;background:#fff;line-height:1.6;resize:vertical}
+.ob .memo{height:52px}.ob .txt{height:150px;font-size:17px}
+.ob .cn{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:15px;color:#444}.ob .long{color:#b3261e;font-weight:bold}
+.ob .cn button{min-height:38px;border:0;border-radius:19px;background:#efe9d8;color:#222;padding:2px 14px}
+#netSt{font-size:15px}
+#qd{text-align:center}#qr svg{width:min(58vh,80vw);height:auto;background:#fff}#qu{font-size:13px;overflow-wrap:anywhere;user-select:all}
+#wb{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}#wb .btn{padding:6px;min-height:52px}
+#nd label.c{display:flex;gap:10px;align-items:center;min-height:44px}
+@media(max-width:900px){.ob{grid-template-columns:minmax(0,1fr)}}
 #timer{position:fixed;left:16px;bottom:16px;z-index:90;background:#fffdf6;color:var(--ink);border-radius:16px;padding:12px 16px;box-shadow:0 4px 16px #0006;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
 #timer strong{font-size:44px;line-height:1;min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
 #timer .btn{background:#efe9d8}
@@ -193,6 +213,7 @@ dialog .btn:not(.main){background:#efe9d8}
   <button class="btn" id="set">設定</button>
   <button class="btn main" id="doPrint">印刷</button>
   <button class="btn" id="leave" hidden>先生用へ</button>
+  <button class="btn" id="meBtn" hidden></button>
 </header>
 <div class="bunting" aria-hidden="true"></div>
 <div class="note" id="sample">今は見本（架空の名前）が入っています。「設定」で自分のクラスの名簿に入れ替えてください。</div>
@@ -210,8 +231,19 @@ dialog .btn:not(.main){background:#efe9d8}
   <div class="bar">
     <button class="btn main" id="copy">表をコピー（Excelに貼り付け）</button>
     <button class="btn" id="csv">CSVで保存</button>
+    <button class="btn net">スプレッドシート連携</button><span class="netSt"></span>
   </div>
   <div class="paper" id="recTable"></div>
+</section>
+<section id="obs" hidden>
+  <div class="bar">
+    <select class="btn" id="oKind" aria-label="種類"><option value="t">通知表の所見（今の学期）</option><option value="y">要録の所見（1年間）</option></select>
+    <label>目安 <input type="number" id="oMax" min="20" max="600" step="10">字</label>
+    <button class="btn main" id="oCopy">表をコピー（Excelに貼り付け）</button>
+    <button class="btn" id="oCsv">CSVで保存</button>
+    <button class="btn net">スプレッドシート連携</button><span class="netSt"></span>
+  </div>
+  <div class="paper"><p style="margin:0 0 8px">係や掃除の記録から作った<b>下書き</b>です。様子は、先生が実際に見たものだけを選んでください。文は自由に直せます。</p><div id="oList"></div></div>
 </section>
 <footer aria-hidden="true"></footer>
 <div id="toast" role="status" hidden></div>
@@ -257,7 +289,7 @@ dialog .btn:not(.main){background:#efe9d8}
     <label class="sz">用紙の向き<select id="dir"><option value="p">たて</option><option value="l">よこ</option></select></label>
     <label class="ck" id="jobCk"><input type="checkbox" id="withJob">仕事の内容も載せる</label>
     <p id="szNote"></p>
-    <p id="stNote">記録の表は、見やすさを優先してシンプルな形だけです。</p>
+    <p id="stNote">記録と所見は、見やすさを優先してシンプルな形だけです。</p>
     <div class="go"><button class="btn main" id="goPrint">この形で印刷</button><button class="btn" id="pvClose">閉じる</button></div>
   </div>
 </div></dialog>
@@ -285,20 +317,45 @@ dialog .btn:not(.main){background:#efe9d8}
   <label class="c"><input type="checkbox" id="kDraw">希望が重なったとき、抽選を使う</label>
   <label class="c"><input type="checkbox" id="kProp">新しい係などを先生に提案する</label>
   <p>名簿・設定・印刷・名簿順の記録・学期の切り替え・「全部もどす」は、先生用の画面だけに出ます。</p>
+  <label class="c"><input type="checkbox" id="kOwn">タブレットでは、自分の磁石だけ動かせるようにする（最初に自分を選びます）</label>
+  <p>抽選は、タブレットには出ません。</p>
   <h3>先生用に戻るときの番号</h3>
   <p>子どもが先生用に切り替えないための簡単なロックです。空欄なら、番号なしで戻れます。</p>
   <input id="kPin" class="pin" aria-label="番号" inputmode="numeric" autocomplete="off" maxlength="8">
-  <div class="foot"><button type="button" class="btn" id="kNo">やめる</button><button type="button" class="btn" id="kSave">保存だけする</button><button type="button" class="btn" id="kWin">別の画面で開く（電子黒板用）</button><button type="button" class="btn main" id="kGo">この画面を子ども用にする</button></div>
+  <div class="foot"><button type="button" class="btn" id="kNo">やめる</button><button type="button" class="btn" id="kSave">保存だけする</button><button type="button" class="btn" id="kQr">タブレットで開く（QRコード）</button><button type="button" class="btn" id="kWin">別の画面で開く（電子黒板用）</button><button type="button" class="btn main" id="kGo">この画面を子ども用にする</button></div>
 </form></dialog>
 <dialog id="ld" aria-labelledby="lt"><form method="dialog">
   <h2 id="lt">先生用の画面に戻ります</h2>
   <div id="lp"><p>番号を入れてください。</p><input id="lPin" class="pin" aria-label="番号" inputmode="numeric" autocomplete="off" maxlength="8"><p id="lErr" style="color:#a33" role="alert"></p></div>
   <div class="foot"><button type="button" class="btn" id="lNo">やめる</button><button type="submit" class="btn main" id="lOk">戻る</button></div>
 </form></dialog>
+<dialog id="nd" aria-labelledby="nt"><form method="dialog">
+  <h2 id="nt">スプレッドシート連携</h2>
+  <p>つなぐと、①タブレットからのQRコード参加　②「記録」「所見」シートへの自動書き出し　が使えます。準備のしかたは「設定ガイド」を見てください。</p>
+  <h3>ウェブアプリのURL</h3><input id="nUrl" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off">
+  <h3>接続コード</h3><input id="nTok" autocomplete="off">
+  <h3>スプレッドシートに送る名前</h3>
+  <label class="c"><input type="radio" name="nn" value="no">番号だけ（「1番」のように出ます。名前はこのPCから出ません）</label>
+  <label class="c"><input type="radio" name="nn" value="name">名前も送る（学校のきまりを確かめてから）</label>
+  <p>係・班・仕事・所見の内容は、どちらでもスプレッドシートに保存されます。</p>
+  <p id="nMsg" role="alert" style="font-weight:bold"></p>
+  <div id="nPick" hidden><p>スプレッドシートに、すでにデータがあります。どちらを使いますか？</p><button type="button" class="btn" id="nPc">このPCの内容で上書きする</button> <button type="button" class="btn" id="nSheet">スプレッドシートの内容を読み込む</button></div>
+  <div class="foot"><button type="button" class="btn" id="nOff">連携をやめる</button><button type="button" class="btn" id="nNo">閉じる</button><button type="button" class="btn main" id="nOk">つなぐ</button></div>
+</form></dialog>
+<dialog id="qd" aria-labelledby="qt"><form method="dialog">
+  <h2 id="qt">カメラで読み取ってね</h2><div id="qr"></div><p id="qLeft"></p><p id="qu"></p>
+  <div class="foot"><button type="button" class="btn" id="qEnd">受付を終わる</button><button type="button" class="btn" id="qNew">QRコードを作り直す</button><button type="button" class="btn main" id="qNo">この画面を閉じる</button></div>
+</form></dialog>
+<dialog id="who" aria-labelledby="wt"><form method="dialog"><h2 id="wt">あなたはだれですか？</h2><div id="wb"></div></form></dialog>
 <div id="timer" hidden><strong id="tt" role="timer">0:00</strong><span class="tabs"><button class="btn" data-m="1">1分</button><button class="btn" data-m="3">3分</button><button class="btn" data-m="5">5分</button><button class="btn" data-m="10">10分</button><button class="btn" data-m="0">とじる</button></span></div>
 <div id="print"></div>
 <script>
+/* QR Code Generator for JavaScript / Copyright (c) 2009 Kazuhiko Arase / MIT license http://www.opensource.org/licenses/mit-license.php / 「QRコード」は株式会社デンソーウェーブの登録商標 */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
 {
+const NET=window.NET; // スプレッドシートの受付プログラムから開いた、子どものタブレット
 const $=i=>document.getElementById(i), KEY='kakari-board-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>'i'+Math.random().toString(36).slice(2,10);
@@ -357,7 +414,7 @@ const inSlot=(b,s,pl=shown(b))=>items(b).filter(p=>pl[p.id]===s.id);
 const members=h=>S.roster.filter(p=>hanOf(boards()).place[p.id]===h.id);
 /* 見えている並びを直す。班の表では、その週がその並びになるように元の並びへ逆算する */
 const edit=f=>{const b=board();if(b.kind!=='group')return f(b.place);const n=b.rot.every?turn(b)+b.rot.adj:0,pl=shown(b);f(pl);b.place=rotate(b,pl,-n)};
-const store=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);last=raw}catch(e){if(!saveBroken)toast('このブラウザでは自動保存できません。「設定」から控えを保存してください');saveBroken=true}};
+const store=()=>{if(NET)return send();try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);last=raw}catch(e){if(!saveBroken)toast('このブラウザでは自動保存できません。「設定」から控えを保存してください');saveBroken=true}};
 const change=f=>{pull();hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();f();store();render()};
 let tt;const toast=(m,ms=3500)=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms)};
 
@@ -396,18 +453,19 @@ const jobEx=n=>JOBS.find(([k])=>k.test(n))?.[1]||'';
 const icon=n=>`<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${ICON.find(([k])=>k.test(n))[1]}</svg>`;
 const SMILE='<svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M16 2l4 8 9 1-6.5 6.5L24 27l-8-4-8 4 1.5-9.5L3 11l9-1z"/><circle class="k" cx="13" cy="14" r="1.3"/><circle class="k" cx="19" cy="14" r="1.3"/><path d="M12.5 17.5c2 2.5 5 2.5 7 0"/></svg>';
 const BAND=['#ffb3a7','#ffd97a','#b5e3a8','#a8d8f5','#d3c3f7','#ffc290','#f9bedb','#a6e0d6'];
-S=migrate(valid(S)?S:sampleState());
+S=NET?{v:1,g:1,j:1,cls:'',roster:[],cur:0,terms:[{name:'',boards:[{id:'x',name:'…',place:{},slots:[]},{id:'y',name:'…',kind:'han',place:{},slots:[]}]}]}:migrate(valid(S)?S:sampleState());
 /* 先生用と子ども用。#kids で開いた画面はいつも子ども用。「この画面を子ども用にする」は、開き直しても続く */
-const mem={},kv=(k,v)=>{try{if(v===undefined)return localStorage.getItem(KEY+k)??mem[k]??'';mem[k]=v;localStorage.setItem(KEY+k,v)}catch(e){return mem[k]??''}};
-const kidWin=location.hash==='#kids';
+const mem={},kv=(k,v)=>{if(NET)return mem[k]??'';try{if(v===undefined)return localStorage.getItem(KEY+k)??mem[k]??'';mem[k]=v;localStorage.setItem(KEY+k,v)}catch(e){return mem[k]??''}};
+const kidWin=!!NET||location.hash==='#kids';
 if(location.hash==='#sensei'){kv('-lock','');kv('-pin','');history.replaceState(null,'',location.pathname)} // 番号を忘れたとき
 let kid=kidWin||kv('-lock')==='1';
-const kids=()=>({off:[],job:true,draw:true,prop:true,...S.kids});
+const kids=()=>({off:[],job:true,draw:true,prop:true,own:true,...S.kids,...(NET&&{draw:false})});
 const doneKey=b=>S.cur+'/'+b.id,doneOf=b=>S.done?.[doneKey(b)];
 const locked=()=>kid&&(kids().off.includes(board().id)||!!doneOf(board()));
 /* 同じPCで開いた別の画面と、保存データを通して連動する */
 let last=null;
 function pull(){
+  if(NET)return false;
   try{
     const raw=localStorage.getItem(KEY);if(!raw||raw===last)return false;
     const n=JSON.parse(raw);last=raw;if(!valid(n))return false;
@@ -423,21 +481,23 @@ const colorOf=p=>{
   const h=hanOf(boards()),any=S.roster.some(q=>h.place[q.id]),i=any?h.slots.findIndex(x=>x.id===h.place[p.id]):S.roster.indexOf(p);
   return i<0?'#fffdf4':BAND[i%8];
 };
-const mag=p=>`<button style="--m:${colorOf(p)}" class="mag ${popId===p.id?'pop':''} ${board().kind==='group'?'han':''} ${p.name.length>9?'xl':p.name.length>6?'l':''} ${sel===p.id?'sel':''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`;
+const mag=p=>`<button style="--m:${colorOf(p)}" class="mag ${popId===p.id?'pop':''} ${own()&&mine(p.id)?'me':''} ${board().kind==='group'?'han':''} ${p.name.length>9?'xl':p.name.length>6?'l':''} ${sel===p.id?'sel':''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`;
 function render(){
-  if((kid&&view==='rec')||(view!=='rec'&&!board()))view=0;
-  const rec=view==='rec';
+  if((kid&&typeof view==='string')||(typeof view!=='string'&&!board()))view=0;
+  const rec=typeof view==='string'; // 先生だけの画面（記録・所見）
   $('title').textContent=S.cls;
   document.body.dataset.theme=S.theme||'board';
   $('sample').hidden=!S.sample||kid;
   ['set','kids','doPrint','back1','fwd1'].forEach(i=>$(i).hidden=kid);
   $('leave').hidden=!kid||kidWin;$('term').disabled=kid;
   $('term').innerHTML=S.terms.map((t,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(t.name)}</option>`).join('');
-  $('tabs').innerHTML=boards().map((b,i)=>`<button class="btn" data-v="${i}" aria-pressed="${view===i}">${esc(b.name)}</button>`).join('')+(kid?'':`<button class="btn" data-v="rec" aria-pressed="${rec}">名簿順の記録</button>`);
+  $('tabs').innerHTML=boards().map((b,i)=>`<button class="btn" data-v="${i}" aria-pressed="${view===i}">${esc(b.name)}</button>`).join('')+(kid?'':`<button class="btn" data-v="rec" aria-pressed="${view==='rec'}">名簿順の記録</button><button class="btn" data-v="obs" aria-pressed="${view==='obs'}">所見</button>`);
   $('undo').disabled=!hist.length;
-  $('clear').hidden=rec||kid;$('play').hidden=rec;$('rec').hidden=!rec;
+  $('clear').hidden=rec||kid;$('play').hidden=rec;$('rec').hidden=view!=='rec';$('obs').hidden=view!=='obs';
+  $('meBtn').hidden=!own()||!me;$('meBtn').textContent=(S.roster.find(p=>p.id===me)?.name||'')+'：選び直す';
   $('jobs').hidden=rec;$('jobs').textContent=S.hideJob?'仕事を見せる':'仕事をかくす';
   inbox();$('hint').hidden=!kid;
+  if(view==='obs')return renderObs();
   if(rec){$('recTable').innerHTML=recHTML();return}
   const b=board(),grp=b.kind==='group',u=grp?'班':'人',pl=shown(b),rot=grp&&b.rot.every>0;
   $('week').hidden=!rot;
@@ -448,13 +508,13 @@ function render(){
   }
   const lk=locked(),K=kids(),st=doneOf(b),canJob=!kid||(K.job&&!lk);
   $('play').classList.toggle('locked',lk);
-  $('hint').textContent=st==='ok'?`「${b.name}」は決まりました！`:st?'先生が確認しています。少し待っていてね':lk?'この表は、今は見るだけです':`${grp?'班':'名前'}の磁石を動かして決めよう！　磁石をタッチ → 置きたい場所をタッチ、でも置けます`;
+  $('hint').textContent=NET&&!synced?'つないでいます…':st==='ok'?`「${b.name}」は決まりました！`:st?'先生が確認しています。少し待っていてね':lk?'この表は、今は見るだけです':`${grp?'班':'名前'}の磁石を動かして決めよう！　磁石をタッチ → 置きたい場所をタッチ、でも置けます`;
   $('idea').hidden=!kid||lk||!K.prop||!!b.kind;
   $('wait').textContent=kid?(S.props||[]).filter(x=>x.t===S.cur&&x.b===b.id).map(x=>`「${x.name}」を先生に提案中`).join('　'):'';
   $('slots').className=grp?'g':'';
   $('slots').innerHTML=b.slots.map((s,i)=>{
     const m=inSlot(b,s,pl),over=m.length>s.cap;
-    return`<div class="slot ${over?'over':''}" data-s="${esc(s.id)}" style="--c:${BAND[i%8]}"><h2>${icon(s.name)}<button>${esc(s.name)}</button><span class="cnt">${m.length} / ${s.cap}${u}</span></h2>${jobBtn(b,s,canJob)}<div class="mags">${m.map(mag).join('')}${'<div class="seat"></div>'.repeat(Math.max(0,s.cap-m.length))}</div>${grp?m.map(h=>`<div class="mem">${members(h).map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`).join(''):''}${over&&kid&&(lk||!K.draw)?'<p style="margin:8px 9px 0;font-weight:bold">人数が多いよ。話し合おう</p>':over?`<button class="draw" data-d="${esc(s.id)}">抽選で${s.cap}${u}に決める</button>`:''}</div>`}).join('');
+    return`<div class="slot ${over?'over':''}" data-s="${esc(s.id)}" style="--c:${BAND[i%8]}"><h2>${icon(s.name)}<button>${esc(s.name)}</button><span class="cnt">${m.length} / ${s.cap}${u}</span></h2>${jobBtn(b,s,canJob&&mySlot(s))}<div class="mags">${m.map(mag).join('')}${'<div class="seat"></div>'.repeat(Math.max(0,s.cap-m.length))}</div>${grp?m.map(h=>`<div class="mem">${members(h).map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`).join(''):''}${over&&kid&&(lk||!K.draw)?'<p style="margin:8px 9px 0;font-weight:bold">人数が多いよ。話し合おう</p>':over?`<button class="draw" data-d="${esc(s.id)}">抽選で${s.cap}${u}に決める</button>`:''}</div>`}).join('');
   const rest=items(b).filter(p=>!b.slots.some(s=>s.id===pl[p.id]));
   $('left').textContent=`まだの${u}　${rest.length}${u}`;
   $('done').innerHTML=SMILE+(grp?'全部の班が決まりました！':'全員決まりました！');
@@ -490,6 +550,12 @@ $('inbox').onclick=e=>{
 };
 $('send').onclick=()=>{const k=doneKey(board());change(()=>(S.done??={})[k]='sent');toast('先生に知らせました！')};
 const nope=()=>{if(!locked())return false;toast('この表は、今は変えられません');return true};
+/* タブレットでは、自分の磁石（班の表では自分の班）だけ */
+let me='';try{me=sessionStorage.getItem('kakari-me')||''}catch(e){}
+const own=()=>!!NET&&kids().own;
+const myMag=()=>board().kind==='group'?hanOf(boards()).place[me]:me;
+const mine=id=>!own()||id===myMag();
+const mySlot=s=>!own()||(board().kind==='han'?board().place[me]===s.id:shown(board())[myMag()]===s.id);
 function put(pid,sid){ // sid が null なら「まだの人」へ戻す
   pull();if(nope()){sel=null;return render()}
   sel=null;
@@ -512,6 +578,7 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
   const d=drags.get(e.pointerId);if(!d)return;
+  if(!mine(d.id))return;
   const dx=e.clientX-d.x,dy=e.clientY-d.y;
   if(!d.g){
     if(Math.hypot(dx,dy)<8)return;
@@ -533,6 +600,7 @@ document.addEventListener('pointerup',e=>finish(e,true));
 document.addEventListener('pointercancel',e=>finish(e,false));
 function tap(id,home){
   if(locked())return;
+  if(!(sel&&sel!==id&&home)&&!mine(id))return toast('自分の磁石を動かしてね（青い枠）');
   if(sel&&sel!==id&&home)return put(sel,home);
   sel=sel===id?null:id;render();
 }
@@ -570,7 +638,7 @@ $('jg').onkeydown=$('pn').onkeydown=$('pc').onkeydown=$('kPin').onkeydown=e=>{if
 $('kids').onclick=()=>{
   const K=kids();
   $('kb').innerHTML=boards().map(b=>`<label class="c"><input type="checkbox" value="${esc(b.id)}" ${K.off.includes(b.id)||doneOf(b)?'':'checked'}>「${esc(b.name)}」の磁石を動かして決める${doneOf(b)?'（決定ずみ。チェックすると、また変えられます）':''}</label>`).join('');
-  $('kJob').checked=K.job;$('kDraw').checked=K.draw;$('kProp').checked=K.prop;$('kPin').value=kv('-pin');$('kd').showModal();
+  $('kJob').checked=K.job;$('kDraw').checked=K.draw;$('kProp').checked=K.prop;$('kOwn').checked=K.own;$('kPin').value=kv('-pin');$('kd').showModal();
 };
 $('kNo').onclick=()=>$('kd').close();
 const saveKids=()=>{
@@ -581,7 +649,7 @@ const saveKids=()=>{
       const k=S.cur+'/'+c.value;
       if(c.checked){off.delete(c.value);if(S.done)delete S.done[k]}else if(!S.done?.[k])off.add(c.value);
     });
-    S.kids={off:[...off],job:$('kJob').checked,draw:$('kDraw').checked,prop:$('kProp').checked};
+    S.kids={off:[...off],job:$('kJob').checked,draw:$('kDraw').checked,prop:$('kProp').checked,own:$('kOwn').checked};
   });
   $('kd').close();
 };
@@ -596,6 +664,215 @@ $('lOk').onclick=e=>{
   if(kv('-pin')&&$('lPin').value.normalize('NFKC').trim()!==kv('-pin')){$('lErr').textContent='番号がちがいます';$('lPin').value='';return}
   $('ld').close();setKid(false);
 };
+/* 所見。記録にある事実と、先生が選んだ様子だけから文を作る（見ていないことは書かない） */
+const SIGN={seki:['責任感','責任をもって取り組み','責任をもって取り組んだ'],kyo:['協力','友達と協力して進め','友達と協力して進めた'],kufu:['工夫','よりよい方法を工夫し','よりよい方法を工夫した'],jishu:['自分から','自分から進んで動き','自分から進んで動いた'],kei:['続ける','毎回忘れずに続け','毎回忘れずに続けた'],tei:['丁寧','一つ一つ丁寧に行い','一つ一つ丁寧に行った'],ki:['気配り','周りの様子に気を配り','周りの様子に気を配った'],lead:['中心','中心となって周りに声をかけ','中心となって周りに声をかけた']};
+const obsKind=()=>$('oKind').value==='y'?'y':S.cur;
+const obsOf=(t,p)=>S.obs?.[t]?.[p.id]||{};
+const signs=a=>Object.keys(SIGN).filter(k=>(a||[]).includes(k));
+function facts(t,p){
+  const f={roles:[],clean:[]},bs=S.terms[t].boards;if(!bs)return f;
+  const h=hanOf(bs)?.slots.find(x=>x.id===hanOf(bs).place[p.id]);
+  bs.forEach(b=>{
+    if(b.kind==='han')return;
+    const s=b.slots.find(x=>x.id===b.place[b.kind==='group'?h?.id:p.id]);if(!s)return;
+    if(b.kind==='group')f.clean.push(b.rot.every?{b,han:h.name}:{b,s,han:h.name});
+    else if(/掃除|清掃|そうじ/.test(b.name))f.clean.push({b,s});
+    else f.roles.push({b,s});
+  });
+  return f;
+}
+const asRole=({b,s})=>/(係|委員|長|当番|リーダー|代表)$/.test(s.name)?s.name:`${b.name}（${s.name}）`;
+function obsGen(t,p){
+  const o=obsOf(t,p),out=[],memo=(o.memo||'').trim();
+  if(t==='y'){
+    const all=S.terms.map((x,i)=>[x.name,facts(i,p),obsOf(i,p)]),roles=all.filter(([,f])=>f.roles.length).map(([n,f])=>[n,f.roles.map(asRole).join('と')]);
+    const pick=k=>signs([...(o[k]||[]),...all.flatMap(([,,x])=>x[k]||[])]),end=a=>a.map((k,i)=>SIGN[k][i<a.length-1?1:2]).join('、')+'。';
+    const k=pick('k'),c=pick('c');
+    if(roles.length){
+      const same=roles.length>1&&roles.every(x=>x[1]===roles[0][1]);
+      out.push(`学級では、${same?`${roles.map(x=>x[0]).join('・')}を通して${roles[0][1]}`:roles.map(x=>`${x[0]}は${x[1]}`).join('、')}を${k.length?'務め、'+end(k):'務めた。'}`);
+    }
+    if(c.length&&all.some(([,f])=>f.clean.length))out.push('清掃活動では、'+end(c));
+  }else{
+    const f=facts(t,p),end=a=>a.map(k=>SIGN[k][1]).join('、')+'ました。',k=signs(o.k),c=signs(o.c);
+    f.roles.forEach((x,i)=>{
+      const jobs=(x.s.job||'').split('\n').map(j=>j.trim()).filter(Boolean).slice(0,2).map(j=>`「${j}」`).join('');
+      const role=/として$/.test(asRole(x))?asRole(x):asRole(x)+'として';
+      out.push(`${i?'また、':S.terms[t].name+'は'}${role}、${x.s.goal?`「${x.s.goal}」をめあてに、`:''}${jobs?jobs+'などの':''}仕事を担当し${i===f.roles.length-1&&k.length?'、'+end(k):'ました。'}`);
+    });
+    f.clean.forEach((x,i)=>out.push(`${/掃除|清掃|そうじ/.test(x.b.name)?'掃除':x.b.name}では、${x.s?`${x.s.name}を担当し`:`${x.han}の一員として、場所を交代しながら${/掃除|清掃|そうじ/.test(x.b.name)?'清掃':'当番'}を担当し`}${i===f.clean.length-1&&c.length?'、'+end(c):'ました。'}`));
+  }
+  if(memo)out.push(/[。！？!?]$/.test(memo)?memo:memo+'。');
+  return out.join('');
+}
+const obsText=(t,p)=>obsOf(t,p).text??obsGen(t,p);
+function factLine(t,p){
+  const one=i=>{const f=facts(i,p);return[...f.roles.map(asRole),...f.clean.map(x=>x.s?`${x.b.name}：${x.s.name}`:`${x.b.name}：${x.han}で交代`)].join('／')};
+  return t==='y'?S.terms.map((x,i)=>[x.name,one(i)]).filter(x=>x[1]).map(x=>x.join('　')).join('　｜　')||'まだ記録がありません':one(t)||'まだ決まっていません';
+}
+const obsMax=()=>S.obsMax||150;
+const obsCount=(t,p)=>{const n=[...obsText(t,p)].length,o=obsOf(t,p);return`<span class="${n>obsMax()?'long':''}">${n}字 ／ 目安${obsMax()}字${n>obsMax()?'（長い）':''}</span>${o.text===undefined?'':'<span>手直しずみ</span><button type="button" data-re="1">記録から作り直す</button>'}`};
+function renderObs(){
+  $('oMax').value=obsMax();
+  if($('oList').contains(document.activeElement)&&document.activeElement.matches('textarea'))return; // 書いている途中は作り直さない
+  const t=obsKind(),chip=(p,g)=>Object.entries(SIGN).map(([k,v])=>`<button type="button" data-g="${g}" data-k="${k}" aria-pressed="${(obsOf(t,p)[g]||[]).includes(k)}">${v[0]}</button>`).join('');
+  $('oList').innerHTML=S.roster.map(p=>`<div class="ob" data-id="${esc(p.id)}"><div><h3>${esc(p.no)}　${esc(p.name)}</h3><p>${esc(factLine(t,p))}</p>
+    <div class="chips"><b>係</b>${chip(p,'k')}</div><div class="chips"><b>掃除</b>${chip(p,'c')}</div>
+    <textarea class="memo" aria-label="具体的な姿" placeholder="先生が見た具体的な姿（文の最後に入ります）">${esc(obsOf(t,p).memo||'')}</textarea></div>
+    <div><textarea class="txt" aria-label="所見の文">${esc(obsText(t,p))}</textarea><div class="cn">${obsCount(t,p)}</div></div></div>`).join('');
+}
+function setObs(row,f){
+  const t=obsKind(),p=S.roster.find(x=>x.id===row.dataset.id);if(!p)return;
+  pull();hist.push(JSON.stringify(S));
+  const o=((S.obs??={})[t]??={})[p.id]??={};f(o,t,p);store();$('undo').disabled=false;
+  row.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',(o[b.dataset.g]||[]).includes(b.dataset.k)));
+  const x=row.querySelector('.txt');if(document.activeElement!==x)x.value=obsText(t,p);
+  row.querySelector('.cn').innerHTML=obsCount(t,p);
+}
+$('oList').onclick=e=>{
+  const row=e.target.closest('.ob'),{k,g,re}=e.target.dataset;
+  if(k)setObs(row,o=>{const a=o[g]||[];o[g]=a.includes(k)?a.filter(x=>x!==k):[...a,k]});
+  if(re)setObs(row,o=>delete o.text);
+};
+$('oList').onchange=e=>{
+  const v=e.target.value,row=e.target.closest('.ob');
+  if(e.target.matches('.memo'))setObs(row,o=>o.memo=v.trim());
+  if(e.target.matches('.txt'))setObs(row,(o,t,p)=>{if(v.trim()&&v!==obsGen(t,p))o.text=v;else delete o.text});
+};
+$('oKind').onchange=()=>{document.activeElement.blur();render()};
+$('oMax').onchange=e=>change(()=>S.obsMax=Math.min(600,Math.max(20,Math.floor(+e.target.value)||150)));
+const obsCols=()=>[...S.terms.map((t,i)=>[i,t]).filter(([,t])=>t.boards).map(([i,t])=>[String(i),t.name+' 通知表の所見']),['y','要録の所見']];
+const obsRows=(roster=S.roster)=>[['番号','名前',...obsCols().map(c=>c[1])],...roster.map(p=>[p.no,p.name,...obsCols().map(([t])=>obsText(t,p))])];
+$('oCopy').onclick=()=>copy(obsRows());
+$('oCsv').onclick=()=>csv('所見の下書き',obsRows());
+
+/* 子どもの操作・シートでの手直しを、小さな変更の一覧にする。同時に動かしても、おたがいの変更を消さないため */
+const clone=x=>JSON.parse(JSON.stringify(x));
+function diffOps(a,b){
+  const ops=[];
+  b.terms.forEach((T,t)=>T.boards?.forEach(n=>{
+    const o=a.terms[t]?.boards?.find(x=>x.id===n.id);if(!o)return;
+    if(n.kind==='group'){if(JSON.stringify(Object.entries(o.place))!==JSON.stringify(Object.entries(n.place)))ops.push({o:'all',t,b:n.id,e:Object.entries(n.place)})}
+    else new Set([...Object.keys(o.place),...Object.keys(n.place)]).forEach(p=>{if(o.place[p]!==n.place[p])ops.push({o:'put',t,b:n.id,p,s:n.place[p]??null})});
+    n.slots.forEach(s=>{const q=o.slots.find(x=>x.id===s.id);if(q)['job','goal'].forEach(k=>{if((q[k]||'')!==(s[k]||''))ops.push({o:'text',t,b:n.id,s:s.id,k,v:s[k]||''})})});
+    const key=t+'/'+n.id;if(b.done?.[key]==='sent'&&!a.done?.[key])ops.push({o:'sent',t,b:n.id});
+  }));
+  (b.props||[]).forEach(x=>{if(!(a.props||[]).some(y=>y.id===x.id))ops.push({o:'prop',t:x.t,b:x.b,x})});
+  Object.entries(b.obs||{}).forEach(([t,m])=>Object.entries(m).forEach(([p,x])=>{if(x.text!==a.obs?.[t]?.[p]?.text)ops.push({o:'obs',t,p,v:x.text})}));
+  return ops;
+}
+function applyOps(S,ops){
+  ops.forEach(o=>{
+    if(o.o==='obs'){const x=((S.obs??={})[o.t]??={})[o.p]??={};if(o.v===undefined)delete x.text;else x.text=o.v;return}
+    const b=S.terms[o.t]?.boards?.find(x=>x.id===o.b);if(!b)return;
+    const has=id=>b.slots.find(x=>x.id===id);
+    if(o.o==='put'){if(o.s===null)delete b.place[o.p];else if(has(o.s))b.place[o.p]=o.s}
+    if(o.o==='all')b.place=Object.fromEntries(o.e.filter(x=>has(x[1])));
+    if(o.o==='text'&&has(o.s))has(o.s)[o.k]=o.v;
+    if(o.o==='sent')(S.done??={})[o.t+'/'+o.b]='sent';
+    if(o.o==='prop')(S.props??=[]).push(o.x);
+  });
+}
+
+/* 先生のPC ⇔ スプレッドシート */
+let net=null,base={rev:-1,s:null},sentTables='',syncing=false;
+try{net=JSON.parse(kv('-net')||'null');base=JSON.parse(kv('-base')||'null')||base}catch(e){}
+const rosterOut=()=>net.names?S.roster:S.roster.map(p=>({...p,name:p.no+'番'}));
+const outState=()=>JSON.stringify({...S,roster:rosterOut()});
+const incoming=R=>migrate({...R,roster:net.names?R.roster:R.roster.map(p=>({...p,name:S.roster.find(q=>q.id===p.id)?.name||p.name}))});
+const tablesOut=()=>{const ro=rosterOut(),cols=obsCols();return{rec:recRows(ro),obs:[['id','','',...cols.map(c=>'所見:'+c[0])],['',...obsRows(ro)[0]],...ro.map((p,i)=>[p.id,...obsRows([p])[1]])]}};
+const ERR={code:'接続コードがちがいます',net:'つながりません。URLと、デプロイの「アクセスできるユーザー」が「全員」になっているかを確かめてください',error:'スプレッドシート側でエラーが起きました'};
+async function call(q){
+  try{
+    const r=await fetch(net.url,{method:'POST',body:JSON.stringify({t:net.token,...q}),signal:AbortSignal.timeout(30000)});
+    return await r.json();
+  }catch(e){return{err:'net'}}
+}
+const netSt=m=>document.querySelectorAll('.netSt').forEach(e=>e.textContent=m);
+const setBase=b=>{base=b;kv('-base',JSON.stringify(b))};
+async function sync(){
+  if(!net||NET||kidWin||syncing||base.s===null)return;
+  syncing=true;
+  try{
+    for(let i=0;i<4;i++){
+      pull();
+      const out=outState(),dirty=out!==base.s,tb=JSON.stringify(tablesOut()),r=await call({act:'sync',rev:base.rev,...(dirty&&{state:out}),...(tb!==sentTables&&{tables:JSON.parse(tb)})});
+      if(!net)return;
+      if(r.err){netSt('連携：'+(ERR[r.err]||ERR.error));return}
+      if(r.state){ // 子どもの操作やシートの手直しが届いた
+        const R=JSON.parse(r.state);pull();hist.push(JSON.stringify(S));
+        if(outState()===base.s)S=incoming(R);else applyOps(S,diffOps(JSON.parse(base.s),R));
+        setBase({rev:r.rev,s:r.state});store();if(!drags.size)render();continue;
+      }
+      if(r.saved)setBase({rev:r.rev,s:out});
+      sentTables=tb;
+      netSt('スプレッドシートと連携中　'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}));
+      return;
+    }
+  }finally{syncing=false}
+}
+const showNet=()=>{$('nUrl').value=net?.url||'';$('nTok').value=net?.token||'';document.querySelector(`[name=nn][value=${net?.names?'name':'no'}]`).checked=true;$('nMsg').textContent='';$('nPick').hidden=true;$('nOff').hidden=!net;$('nd').showModal()};
+document.querySelectorAll('.net').forEach(b=>b.onclick=showNet);
+$('nNo').onclick=()=>$('nd').close();
+$('nOff').onclick=()=>{net=null;kv('-net','');kv('-base','');base={rev:-1,s:null};netSt('');$('nd').close();toast('連携をやめました。スプレッドシートのデータは残っています')};
+let old=null;
+$('nOk').onclick=async()=>{
+  const url=$('nUrl').value.trim(),token=$('nTok').value.trim();
+  if(!/^https:\/\/script\.google\.com\/\S+\/exec$|^http:\/\/127\.0\.0\.1[:\/]/.test(url))return $('nMsg').textContent='URLは https://script.google.com/ で始まり、/exec で終わるものを入れてください';
+  old=net;net={url,token,names:document.querySelector('[name=nn]:checked').value==='name'};
+  $('nMsg').textContent='つないでいます…';$('nOk').disabled=true;const r=await call({act:'load'});$('nOk').disabled=false;
+  if(r.err){net=old;return $('nMsg').textContent=ERR[r.err]||ERR.error}
+  $('nMsg').textContent='';
+  if(r.has&&!(base.s!==null&&old?.url===url)){$('nPick').hidden=false;$('nPc').onclick=()=>join(r,false);$('nSheet').onclick=()=>join(r,true);return}
+  join(r,false);
+};
+async function join(r,load){
+  if(load){const R=JSON.parse(r.state);if(!valid(R))return;change(()=>S=incoming(R));setBase({rev:r.rev,s:r.state})}
+  else{const out=outState(),x=await call({act:'sync',force:true,rev:r.rev,state:out});if(x.err)return $('nMsg').textContent=ERR[x.err]||ERR.error;setBase({rev:x.rev,s:out})}
+  kv('-net',JSON.stringify(net));sentTables='';$('nd').close();toast('スプレッドシートとつながりました');await sync();render();
+}
+/* QRコード */
+async function openQr(fresh){
+  toast('QRコードを準備しています…');await sync();
+  const r=await call({act:'open',fresh});if(r.err)return toast(ERR[r.err]||ERR.error,6000);
+  const url=net.url+'?k='+r.kid,q=qrcode(0,'M');q.addData(url);q.make();
+  $('qr').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});$('qu').textContent=url;
+  $('qLeft').textContent=`${new Date(r.until).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})} に自動で受付を終わります`;
+  if(!$('qd').open)$('qd').showModal();$('toast').hidden=true;
+}
+$('kQr').onclick=()=>{saveKids();if(net)openQr(false);else{showNet();$('nMsg').textContent='QRコードを使うには、先にスプレッドシートとつなぎます'}};
+$('qNo').onclick=()=>$('qd').close();
+$('qNew').onclick=()=>openQr(true);
+$('qEnd').onclick=async()=>{const r=await call({act:'close'});if(r.err)return toast(ERR[r.err]||ERR.error);$('qd').close();toast('受付を終わりました。タブレットからは変えられません')};
+
+/* 子どものタブレット ⇔ スプレッドシート */
+let synced=null,srev=-1,queue=[],busy=false,fails=0;
+const gas=q=>new Promise(ok=>google.script.run.withSuccessHandler(x=>ok(JSON.parse(x))).withFailureHandler(()=>ok({err:'net'})).api(JSON.stringify({k:NET.k,...q})));
+function send(){if(!synced)return;queue.push(...diffOps(synced,S));synced=clone(S);poll()}
+async function poll(){
+  if(busy)return;busy=true;
+  try{
+    do{
+      const ops=queue;queue=[];
+      const r=await gas(ops.length?{ops}:{rev:srev});
+      if(r.err==='closed'){queue=[];$('who').close();document.querySelectorAll('main,header,#hint').forEach(e=>e.hidden=true);document.querySelector('main').style.display='none';toast('受付は終わりました。先生に聞いてね',1e9);NET.end=true;return}
+      if(r.err){queue=[...ops,...queue];if(++fails>2)toast('つながりにくくなっています。少し待ってね');return}
+      fails=0;if(r.ng)toast('先生の設定で、変えられないところがありました');
+      if(r.state&&!queue.length&&!drags.size){
+        srev=r.rev;
+        if(JSON.stringify(r.state)!==JSON.stringify(S)){S=r.state;hist=[]}
+        synced=clone(S);render();who();
+      }
+    }while(queue.length);
+  }finally{busy=false}
+}
+const who=()=>{
+  if(!own()||!S.roster.length||S.roster.some(p=>p.id===me)||$('who').open)return;
+  $('wb').innerHTML=S.roster.map(p=>`<button type="button" class="btn" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join('');$('who').showModal();
+};
+$('who').oncancel=e=>e.preventDefault();
+$('wb').onclick=e=>{const id=e.target.dataset.id;if(!id)return;me=id;try{sessionStorage.setItem('kakari-me',me)}catch(x){}$('who').close();sel=null;render()};
+$('meBtn').onclick=()=>{me='';who()};
 /* タイマー */
 let tEnd=0;
 const beep=()=>{try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2)});setTimeout(()=>a.close(),1500)}catch(e){}};
@@ -617,12 +894,12 @@ function draw(sid){
 }
 
 /* 名簿順の記録と印刷 */
-function recRows(){
+function recRows(roster=S.roster){
   const cols=[];
   S.terms.forEach((t,i)=>t.boards?.forEach(b=>{if(b.kind==='group'&&b.rot.every)return; // 交代する表は1か所に決まらないので、班だけを記録する
     if(i!==S.cur&&!Object.keys(b.place).length)return;
     const h=hanOf(t.boards);cols.push([t.name,b,p=>b.place[b.kind==='group'?h.place[p.id]:p.id]])}));
-  return[['番号','名前',...cols.map(([t,b])=>`${t} ${b.name}`)],...S.roster.map(p=>[p.no,p.name,...cols.map(([,b,at])=>b.slots.find(s=>s.id===at(p))?.name||'')])];
+  return[['番号','名前',...cols.map(([t,b])=>`${t} ${b.name}`)],...roster.map(p=>[p.no,p.name,...cols.map(([,b,at])=>b.slots.find(s=>s.id===at(p))?.name||'')])];
 }
 function recHTML(){
   const[h,...r]=recRows();
@@ -635,6 +912,7 @@ const pageOf=n=>land()?[SIZE[n][1],SIZE[n][0]]:SIZE[n];
 const jobOf=s=>S.noJob?'':[s.goal&&'めあて：'+s.goal,s.job].filter(Boolean).join('\n');
 function sheetHTML(){
   if(view==='rec')return`<div class="po">${recHTML()}</div>`;
+  if(view==='obs'){const t=obsKind();return`<div class="po"><h2>${esc(S.cls)}　${t==='y'?'要録の所見':esc(S.terms[t].name)+'　通知表の所見'}（下書き）</h2><table class="roll"><tbody>${S.roster.map(p=>`<tr><td class="n">${esc(p.no)}</td><td style="width:22%">${esc(p.name)}</td><td>${esc(obsText(t,p))}</td></tr>`).join('')}</tbody></table></div>`}
   const b=board(),grp=b.kind==='group',rot=grp&&b.rot.every>0,k=rot?turn(b):0;
   const cell=(s,m)=>grp?m.map(h=>`<div><b>${esc(h.name)}</b>　${members(h).map(p=>`<span class="nm">${esc(p.name)}</span>`).join('')}</div>`).join(''):m.map(p=>`<span>${esc(p.name)}</span>`).join('');
   const ks=[0,1,2,3,4,5,6,7].map(i=>k+i),pls=rot?ks.map(i=>placeAt(b,i)):[];
@@ -671,12 +949,12 @@ function preview(){
   t.style.width=w+'mm';t.style.minHeight=h+'mm';t.innerHTML=fitted();
   t.style.zoom=Math.min(1,(t.parentNode.clientWidth-34)/(w*96/25.4),land()?1:.62);
   $('size').value=sizeName();$('dir').value=land()?'l':'p';$('withJob').checked=!S.noJob;
-  $('jobCk').hidden=view==='rec'||!board().slots.some(x=>x.job||x.goal);
+  $('jobCk').hidden=typeof view==='string'||!board().slots.some(x=>x.job||x.goal);
   $('szNote').textContent=`${sizeName()}（${pw}×${ph}mm）で印刷します。次に開く印刷画面でも、用紙が${sizeName()}になっているか確かめてください。`;
 }
 addEventListener('beforeprint',preparePrint);
 $('doPrint').onclick=()=>{
-  $('style').hidden=view==='rec';$('stNote').hidden=view!=='rec';
+  $('style').hidden=typeof view==='string';$('stNote').hidden=typeof view!=='string';
   document.querySelector(`[name=st][value=${S.paper==='simple'?'simple':'poster'}]`).checked=true;
   $('pv').showModal();preview();
 };
@@ -687,15 +965,17 @@ $('withJob').onchange=e=>{S.noJob=!e.target.checked;store();preview()};
 $('pvClose').onclick=()=>$('pv').close();
 $('goPrint').onclick=()=>{$('pv').close();preparePrint();print()};
 const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-$('csv').onclick=()=>dl(`${S.cls}_係の記録.csv`,'\ufeff'+recRows().map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n'),'text/csv');
-$('copy').onclick=async()=>{
-  const t=recRows().map(r=>r.join('\t')).join('\n');let ok=true;
+const csv=(name,rows)=>dl(`${S.cls}_${name}.csv`,'\ufeff'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n'),'text/csv');
+$('csv').onclick=()=>csv('係の記録',recRows());
+const copy=async rows=>{
+  const t=rows.map(r=>r.map(c=>String(c).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');let ok=true;
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
   toast(ok?'コピーしました。Excelに貼り付けてください':'コピーできませんでした。「CSVで保存」を使ってください');
 };
+$('copy').onclick=()=>copy(recRows());
 
 /* 上のボタン */
-$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;view=v==='rec'?v:+v;sel=null;look=0;render()};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;view=v==='rec'||v==='obs'?v:+v;sel=null;look=0;render()};
 $('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());sel=null;store();render()}};
 $('jobs').onclick=()=>{S.hideJob=!S.hideJob;store();render()};
 $('clear').onclick=()=>{sel=null;change(()=>board().place={});toast('磁石を全部戻しました。「元に戻す」で取り消せます')};
@@ -784,7 +1064,7 @@ $('ok').onclick=()=>{
     });
     S.terms[S.cur].boards=draft;
     if(edited){
-      if(S.sample){S.terms.forEach(t=>t.boards?.forEach(b=>{if(b.kind!=='group')b.place={}}));S.roster=[];S.sample=false}
+      if(S.sample){S.terms.forEach(t=>t.boards?.forEach(b=>{if(b.kind!=='group')b.place={}}));S.roster=[];S.obs={};S.sample=false}
       S.roster=mergeRoster(next);
     }
     const t=$('fNewTerm').value.trim();
@@ -804,6 +1084,8 @@ $('file').onchange=async e=>{
 store();render();
 const follow=()=>{if(!drags.size&&pull())render()};
 addEventListener('storage',e=>{if(e.key===KEY)follow()});setInterval(follow,1000);
+if(NET){const loop=async()=>{if(NET.end)return;if(!document.hidden)await poll();setTimeout(loop,4000+Math.random()*2000)};loop()} // 全員が同時に聞きに行かないようにずらす
+else{sync();setInterval(sync,4000)}
 }
 </script>
 </body>
