@@ -20,6 +20,7 @@ button{cursor:pointer}
 svg.ic{flex:none;width:30px;height:30px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 svg.ic .f{fill:var(--p,#fff)}svg.ic .k{fill:var(--ink);stroke:none}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px 8px}
+header .btn{padding-inline:12px}
 .bunting{height:40px;background:var(--bunting) 0 0/240px 40px repeat-x;flex:none}
 h1{font-size:30px;line-height:1.2;margin:0 10px 0 0}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -51,6 +52,23 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:14p
 .job{display:block;width:calc(100% - 18px);margin:0 9px 7px;padding:3px 6px;border:0;border-radius:6px;background:#f4efdf;text-align:left;font-size:14px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
 .job.no{background:none;color:#6d685a;text-decoration:underline dotted}
 .job:hover{background:#ffe9a8}
+.job b{display:block;color:#a13a1c}
+#hint{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:19px;font-weight:bold;padding:8px 16px;background:#fff6d6;color:var(--ink)}
+#inbox{background:#fff;color:var(--ink);padding:6px 16px}
+#inbox div{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 0}
+#inbox div+div{border-top:1px solid #ddd}
+#inbox .btn{background:#efe9d8}#inbox .btn.main{background:var(--red)}
+#idea{margin-top:12px}
+#wait{display:inline-block;margin:12px 0 0 10px}
+#send{display:block;margin:12px auto 0;font-size:20px;min-height:52px}
+#sent{font-size:17px;text-align:center;margin:10px 0 0;font-weight:bold}
+.locked .mag,.locked .slot{cursor:default}
+#timer{position:fixed;left:16px;bottom:16px;z-index:90;background:#fffdf6;color:var(--ink);border-radius:16px;padding:12px 16px;box-shadow:0 4px 16px #0006;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
+#timer strong{font-size:44px;line-height:1;min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+#timer .btn{background:#efe9d8}
+#timer.end{background:var(--yellow)}
+#kd label.c{display:flex;gap:10px;align-items:center;min-height:44px}#kd input[type=checkbox]{width:22px;height:22px;flex:none}
+.pin{-webkit-text-security:disc;letter-spacing:.3em;max-width:220px}
 .seat{height:42px;border:2px dashed #cfc9ba;border-radius:9px}
 .draw{display:block;width:calc(100% - 18px);margin:9px 9px 0;min-height:44px;border:0;border-radius:22px;background:var(--red);color:#fff;font-weight:bold}
 .g .mags{grid-template-columns:minmax(0,1fr)}.g .mag,.mag.han{font-size:21px;height:50px}
@@ -170,18 +188,23 @@ dialog .btn:not(.main){background:#efe9d8}
   <button class="btn" id="undo">元に戻す</button>
   <button class="btn" id="jobs"></button>
   <button class="btn" id="clear">全部もどす</button>
+  <button class="btn" id="tm">タイマー</button>
+  <button class="btn" id="kids">子ども用</button>
   <button class="btn" id="set">設定</button>
   <button class="btn main" id="doPrint">印刷</button>
+  <button class="btn" id="leave" hidden>先生用へ</button>
 </header>
 <div class="bunting" aria-hidden="true"></div>
 <div class="note" id="sample">今は見本（架空の名前）が入っています。「設定」で自分のクラスの名簿に入れ替えてください。</div>
+<div id="hint" hidden></div>
+<div id="inbox" hidden></div>
 <main id="play">
   <div><div id="week">
     <strong id="wk"></strong>
     <button class="btn" id="prev">◀ 前</button><button class="btn" id="now">今の担当</button><button class="btn" id="next">次 ▶</button>
     <button class="btn" id="back1">担当を1つ戻す</button><button class="btn" id="fwd1">担当を1つ進める</button>
-  </div><section id="slots" aria-label="係の表"></section></div>
-  <aside id="tray"><h2 id="left"></h2><div id="done"></div><div class="mags" id="traymags"></div></aside>
+  </div><section id="slots" aria-label="係の表"></section><button class="btn" id="idea" hidden>＋ 新しいアイデアを先生に提案する</button><span id="wait"></span></div>
+  <aside id="tray"><h2 id="left"></h2><div id="done"></div><button class="btn main" id="send" hidden>できました！ 先生に知らせる</button><p id="sent" hidden></p><div class="mags" id="traymags"></div></aside>
 </main>
 <section id="rec" hidden>
   <div class="bar">
@@ -240,10 +263,39 @@ dialog .btn:not(.main){background:#efe9d8}
 </div></dialog>
 <dialog id="jd" aria-labelledby="jt"><form method="dialog">
   <h2 id="jt"></h2>
-  <p>することを1行に1つずつ書きます。</p>
-  <textarea id="jx" aria-label="仕事の内容"></textarea>
+  <h3>めあて・ひとこと</h3>
+  <input id="jg" aria-label="めあて" maxlength="60" placeholder="例：みんなが気持ちよく使えるようにする">
+  <div id="jw"><h3>仕事の内容</h3><p>することを1行に1つずつ書きます。</p>
+  <textarea id="jx" aria-label="仕事の内容"></textarea></div>
   <div class="foot"><button type="button" class="btn" id="jEx">例を入れる</button><button type="button" class="btn" id="jNo">やめる</button><button type="button" class="btn main" id="jOk">決定</button></div>
 </form></dialog>
+<dialog id="pd" aria-labelledby="pt"><form method="dialog">
+  <h2 id="pt"></h2>
+  <p>先生が「加える」を押すと、表に入ります。</p>
+  <h3>名前</h3><input id="pn" aria-label="提案の名前" maxlength="20" placeholder="例：かざり係">
+  <h3>人数</h3><input id="pc" type="number" min="1" max="40" value="2" aria-label="人数">
+  <h3>どんなことをする？</h3><textarea id="pj" aria-label="提案の仕事の内容" style="height:110px"></textarea>
+  <div class="foot"><button type="button" class="btn" id="pNo">やめる</button><button type="button" class="btn main" id="pOk">提案する</button></div>
+</form></dialog>
+<dialog id="kd" aria-labelledby="kt"><form method="dialog">
+  <h2 id="kt">子ども用の画面</h2>
+  <h3>子どもができること</h3>
+  <div id="kb"></div>
+  <label class="c"><input type="checkbox" id="kJob">仕事の内容・めあてを書く</label>
+  <label class="c"><input type="checkbox" id="kDraw">希望が重なったとき、抽選を使う</label>
+  <label class="c"><input type="checkbox" id="kProp">新しい係などを先生に提案する</label>
+  <p>名簿・設定・印刷・名簿順の記録・学期の切り替え・「全部もどす」は、先生用の画面だけに出ます。</p>
+  <h3>先生用に戻るときの番号</h3>
+  <p>子どもが先生用に切り替えないための簡単なロックです。空欄なら、番号なしで戻れます。</p>
+  <input id="kPin" class="pin" aria-label="番号" inputmode="numeric" autocomplete="off" maxlength="8">
+  <div class="foot"><button type="button" class="btn" id="kNo">やめる</button><button type="button" class="btn" id="kSave">保存だけする</button><button type="button" class="btn" id="kWin">別の画面で開く（電子黒板用）</button><button type="button" class="btn main" id="kGo">この画面を子ども用にする</button></div>
+</form></dialog>
+<dialog id="ld" aria-labelledby="lt"><form method="dialog">
+  <h2 id="lt">先生用の画面に戻ります</h2>
+  <div id="lp"><p>番号を入れてください。</p><input id="lPin" class="pin" aria-label="番号" inputmode="numeric" autocomplete="off" maxlength="8"><p id="lErr" style="color:#a33" role="alert"></p></div>
+  <div class="foot"><button type="button" class="btn" id="lNo">やめる</button><button type="submit" class="btn main" id="lOk">戻る</button></div>
+</form></dialog>
+<div id="timer" hidden><strong id="tt" role="timer">0:00</strong><span class="tabs"><button class="btn" data-m="1">1分</button><button class="btn" data-m="3">3分</button><button class="btn" data-m="5">5分</button><button class="btn" data-m="10">10分</button><button class="btn" data-m="0">とじる</button></span></div>
 <div id="print"></div>
 <script>
 {
@@ -283,7 +335,7 @@ const sampleState=()=>{
   return{v:1,g:1,sample:true,cls:'1年1組',roster,cur:0,terms:[{name:'1学期',boards},{name:'2学期',boards:null},{name:'3学期',boards:null}]};
 };
 const valid=s=>s&&s.v===1&&Array.isArray(s.roster)&&Array.isArray(s.terms)&&s.terms[s.cur]&&Array.isArray(s.terms[s.cur].boards);
-let S,view=0,sel=null,hist=[],draft,saveBroken=false;
+let S,view=0,sel=null,hist=[],draft,orig,saveBroken=false;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 
 const boards=()=>S.terms[S.cur].boards, board=()=>boards()[view];
@@ -305,8 +357,8 @@ const inSlot=(b,s,pl=shown(b))=>items(b).filter(p=>pl[p.id]===s.id);
 const members=h=>S.roster.filter(p=>hanOf(boards()).place[p.id]===h.id);
 /* 見えている並びを直す。班の表では、その週がその並びになるように元の並びへ逆算する */
 const edit=f=>{const b=board();if(b.kind!=='group')return f(b.place);const n=b.rot.every?turn(b)+b.rot.adj:0,pl=shown(b);f(pl);b.place=rotate(b,pl,-n)};
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveBroken)toast('このブラウザでは自動保存できません。「設定」から控えを保存してください');saveBroken=true}};
-const change=f=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();f();store();render()};
+const store=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);last=raw}catch(e){if(!saveBroken)toast('このブラウザでは自動保存できません。「設定」から控えを保存してください');saveBroken=true}};
+const change=f=>{pull();hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();f();store();render()};
 let tt;const toast=(m,ms=3500)=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms)};
 
 /* 係や場所の名前に合う絵を自動で選ぶ（上から順に照合） */
@@ -345,6 +397,24 @@ const icon=n=>`<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${ICON.fin
 const SMILE='<svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M16 2l4 8 9 1-6.5 6.5L24 27l-8-4-8 4 1.5-9.5L3 11l9-1z"/><circle class="k" cx="13" cy="14" r="1.3"/><circle class="k" cx="19" cy="14" r="1.3"/><path d="M12.5 17.5c2 2.5 5 2.5 7 0"/></svg>';
 const BAND=['#ffb3a7','#ffd97a','#b5e3a8','#a8d8f5','#d3c3f7','#ffc290','#f9bedb','#a6e0d6'];
 S=migrate(valid(S)?S:sampleState());
+/* 先生用と子ども用。#kids で開いた画面はいつも子ども用。「この画面を子ども用にする」は、開き直しても続く */
+const mem={},kv=(k,v)=>{try{if(v===undefined)return localStorage.getItem(KEY+k)??mem[k]??'';mem[k]=v;localStorage.setItem(KEY+k,v)}catch(e){return mem[k]??''}};
+const kidWin=location.hash==='#kids';
+if(location.hash==='#sensei'){kv('-lock','');kv('-pin','');history.replaceState(null,'',location.pathname)} // 番号を忘れたとき
+let kid=kidWin||kv('-lock')==='1';
+const kids=()=>({off:[],job:true,draw:true,prop:true,...S.kids});
+const doneKey=b=>S.cur+'/'+b.id,doneOf=b=>S.done?.[doneKey(b)];
+const locked=()=>kid&&(kids().off.includes(board().id)||!!doneOf(board()));
+/* 同じPCで開いた別の画面と、保存データを通して連動する */
+let last=null;
+function pull(){
+  try{
+    const raw=localStorage.getItem(KEY);if(!raw||raw===last)return false;
+    const n=JSON.parse(raw);last=raw;if(!valid(n))return false;
+    if(kid)hist=[];else hist.push(JSON.stringify(S)); // 先生は子どもの操作も「元に戻す」で取り消せる
+    S=migrate(n);return true;
+  }catch(e){return false}
+}
 let popId=null,wasDone=null;
 /* 磁石の色：班の色にそろえる。班がまだ1人も決まっていなければ順番に色を付ける */
 const colorOf=p=>{
@@ -355,16 +425,19 @@ const colorOf=p=>{
 };
 const mag=p=>`<button style="--m:${colorOf(p)}" class="mag ${popId===p.id?'pop':''} ${board().kind==='group'?'han':''} ${p.name.length>9?'xl':p.name.length>6?'l':''} ${sel===p.id?'sel':''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`;
 function render(){
-  if(view!=='rec'&&!board())view=0;
+  if((kid&&view==='rec')||(view!=='rec'&&!board()))view=0;
   const rec=view==='rec';
   $('title').textContent=S.cls;
   document.body.dataset.theme=S.theme||'board';
-  $('sample').hidden=!S.sample;
+  $('sample').hidden=!S.sample||kid;
+  ['set','kids','doPrint','back1','fwd1'].forEach(i=>$(i).hidden=kid);
+  $('leave').hidden=!kid||kidWin;$('term').disabled=kid;
   $('term').innerHTML=S.terms.map((t,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(t.name)}</option>`).join('');
-  $('tabs').innerHTML=boards().map((b,i)=>`<button class="btn" data-v="${i}" aria-pressed="${view===i}">${esc(b.name)}</button>`).join('')+`<button class="btn" data-v="rec" aria-pressed="${rec}">名簿順の記録</button>`;
+  $('tabs').innerHTML=boards().map((b,i)=>`<button class="btn" data-v="${i}" aria-pressed="${view===i}">${esc(b.name)}</button>`).join('')+(kid?'':`<button class="btn" data-v="rec" aria-pressed="${rec}">名簿順の記録</button>`);
   $('undo').disabled=!hist.length;
-  $('clear').hidden=rec;$('play').hidden=rec;$('rec').hidden=!rec;
-  $('jobs').hidden=rec||board().kind==='han';$('jobs').textContent=S.hideJob?'仕事を見せる':'仕事をかくす';
+  $('clear').hidden=rec||kid;$('play').hidden=rec;$('rec').hidden=!rec;
+  $('jobs').hidden=rec;$('jobs').textContent=S.hideJob?'仕事を見せる':'仕事をかくす';
+  inbox();$('hint').hidden=!kid;
   if(rec){$('recTable').innerHTML=recHTML();return}
   const b=board(),grp=b.kind==='group',u=grp?'班':'人',pl=shown(b),rot=grp&&b.rot.every>0;
   $('week').hidden=!rot;
@@ -373,21 +446,52 @@ function render(){
     $('wk').textContent=`${a}〜${z} の担当`;
     $('prev').disabled=k===0;$('now').setAttribute('aria-pressed',k===nowTurn(b));
   }
+  const lk=locked(),K=kids(),st=doneOf(b),canJob=!kid||(K.job&&!lk);
+  $('play').classList.toggle('locked',lk);
+  $('hint').textContent=st==='ok'?`「${b.name}」は決まりました！`:st?'先生が確認しています。少し待っていてね':lk?'この表は、今は見るだけです':`${grp?'班':'名前'}の磁石を動かして決めよう！　磁石をタッチ → 置きたい場所をタッチ、でも置けます`;
+  $('idea').hidden=!kid||lk||!K.prop||!!b.kind;
+  $('wait').textContent=kid?(S.props||[]).filter(x=>x.t===S.cur&&x.b===b.id).map(x=>`「${x.name}」を先生に提案中`).join('　'):'';
   $('slots').className=grp?'g':'';
   $('slots').innerHTML=b.slots.map((s,i)=>{
     const m=inSlot(b,s,pl),over=m.length>s.cap;
-    return`<div class="slot ${over?'over':''}" data-s="${esc(s.id)}" style="--c:${BAND[i%8]}"><h2>${icon(s.name)}<button>${esc(s.name)}</button><span class="cnt">${m.length} / ${s.cap}${u}</span></h2>${b.kind==='han'||S.hideJob?'':`<button class="job ${s.job?'':'no'}" data-j="${esc(s.id)}">${s.job?esc(s.job):'仕事の内容を書く'}</button>`}<div class="mags">${m.map(mag).join('')}${'<div class="seat"></div>'.repeat(Math.max(0,s.cap-m.length))}</div>${grp?m.map(h=>`<div class="mem">${members(h).map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`).join(''):''}${over?`<button class="draw" data-d="${esc(s.id)}">抽選で${s.cap}${u}に決める</button>`:''}</div>`}).join('');
+    return`<div class="slot ${over?'over':''}" data-s="${esc(s.id)}" style="--c:${BAND[i%8]}"><h2>${icon(s.name)}<button>${esc(s.name)}</button><span class="cnt">${m.length} / ${s.cap}${u}</span></h2>${jobBtn(b,s,canJob)}<div class="mags">${m.map(mag).join('')}${'<div class="seat"></div>'.repeat(Math.max(0,s.cap-m.length))}</div>${grp?m.map(h=>`<div class="mem">${members(h).map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`).join(''):''}${over&&kid&&(lk||!K.draw)?'<p style="margin:8px 9px 0;font-weight:bold">人数が多いよ。話し合おう</p>':over?`<button class="draw" data-d="${esc(s.id)}">抽選で${s.cap}${u}に決める</button>`:''}</div>`}).join('');
   const rest=items(b).filter(p=>!b.slots.some(s=>s.id===pl[p.id]));
   $('left').textContent=`まだの${u}　${rest.length}${u}`;
   $('done').innerHTML=SMILE+(grp?'全部の班が決まりました！':'全員決まりました！');
   $('done').hidden=rest.length>0||!items(b).length||b.slots.some(s=>inSlot(b,s,pl).length>s.cap);
   $('traymags').innerHTML=rest.map(mag).join('');
+  $('send').hidden=!kid||lk||$('done').hidden;
+  $('sent').hidden=!st;$('sent').textContent=st==='ok'?(kid?'先生が確認しました':'確認ずみ（子どもは変えられません）'):kid?'先生に知らせました':'子どもから「できました！」';
   const key=S.cur+'/'+b.id,d=!$('done').hidden;
   if(d&&wasDone===key+'0')party();
   wasDone=key+(d?1:0);popId=null;
 }
 const party=()=>{for(let i=0;i<70;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}vw;background:${BAND[i%8]};animation-delay:${Math.random()*.9}s`;document.body.append(c);setTimeout(()=>c.remove(),4000)}};
+const jobBtn=(b,s,can)=>{
+  const han=b.kind==='han',g=s.goal?`<b>めあて：${esc(s.goal)}</b>`:'',j=han?'':esc(s.job||'');
+  if(S.hideJob||(!can&&!g&&!j))return'';
+  return`<button class="job ${g||j?'':'no'}" data-j="${esc(s.id)}" ${can?'':'disabled'}>${g}${j||g?j:han?'班のめあてを書く':'仕事の内容を書く'}</button>`;
+};
+/* 子どもからの知らせ（先生用の画面だけ） */
+function inbox(){
+  const bs=boards(),rows=kid?[]:[...bs.filter(b=>doneOf(b)==='sent').map(b=>`<div><b>「${esc(b.name)}」ができました！</b><button class="btn main" data-i="ok" data-b="${esc(b.id)}">確認して決定</button><button class="btn" data-i="re" data-b="${esc(b.id)}">もう一度えらんでもらう</button></div>`),
+    ...(S.props||[]).filter(x=>x.t===S.cur&&bs.some(b=>b.id===x.b)).map(x=>`<div><b>提案：${esc(x.name)}（${x.cap}人）</b><span>${esc(x.job.replace(/\n/g,'、'))}</span><button class="btn main" data-i="add" data-b="${esc(x.id)}">加える</button><button class="btn" data-i="no" data-b="${esc(x.id)}">見送る</button></div>`)];
+  $('inbox').hidden=!rows.length;$('inbox').innerHTML=rows.join('');
+}
+$('inbox').onclick=e=>{
+  const{i,b:id}=e.target.dataset;if(!i)return;
+  change(()=>{
+    if(i==='ok')S.done[S.cur+'/'+id]='ok';
+    if(i==='re')delete S.done[S.cur+'/'+id];
+    const x=(S.props||[]).find(q=>q.id===id);if(!x)return;
+    if(i==='add')boards().find(b=>b.id===x.b).slots.push({id:uid(),name:x.name,cap:x.cap,job:x.job});
+    S.props=S.props.filter(q=>q.id!==id);
+  });
+};
+$('send').onclick=()=>{const k=doneKey(board());change(()=>(S.done??={})[k]='sent');toast('先生に知らせました！')};
+const nope=()=>{if(!locked())return false;toast('この表は、今は変えられません');return true};
 function put(pid,sid){ // sid が null なら「まだの人」へ戻す
+  pull();if(nope()){sel=null;return render()}
   sel=null;
   if((shown(board())[pid]??null)===sid)return render();
   popId=pid;
@@ -400,6 +504,7 @@ const target=(x,y)=>document.elementFromPoint(x,y)?.closest('.slot,#tray');
 const paint=()=>{document.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));drags.forEach(d=>d.over?.classList.add('hit'))};
 document.addEventListener('pointerdown',e=>{
   const m=e.target.closest?.('.mag');
+  if(m&&!e.button&&nope())return;
   if(!m||e.button||[...drags.values()].some(d=>d.id===m.dataset.p))return;
   const r=m.getBoundingClientRect();
   drags.set(e.pointerId,{id:m.dataset.p,m,x:e.clientX,y:e.clientY,r,home:m.closest('.slot')?.dataset.s});
@@ -427,6 +532,7 @@ const finish=(e,ok)=>{
 document.addEventListener('pointerup',e=>finish(e,true));
 document.addEventListener('pointercancel',e=>finish(e,false));
 function tap(id,home){
+  if(locked())return;
   if(sel&&sel!==id&&home)return put(sel,home);
   sel=sel===id?null:id;render();
 }
@@ -442,12 +548,67 @@ $('play').addEventListener('click',e=>{
 let jobId;
 function editJob(sid){
   const x=board().slots.find(s=>s.id===sid);jobId=sid;
-  $('jt').textContent=x.name+'の仕事';$('jx').value=x.job||'';$('jEx').hidden=!jobEx(x.name);$('jd').showModal();
+  const han=board().kind==='han';$('jt').textContent=x.name+(han?'のめあて':'の仕事');$('jg').value=x.goal||'';$('jw').hidden=han;$('jx').value=x.job||'';$('jEx').hidden=han||!jobEx(x.name);$('jd').showModal();
 }
 $('jEx').onclick=()=>{$('jx').value=[$('jx').value.trim(),jobEx($('jt').textContent.replace(/の仕事$/,''))].filter(Boolean).join('\n')};
 $('jNo').onclick=()=>$('jd').close();
-$('jOk').onclick=()=>{$('jd').close();change(()=>board().slots.find(s=>s.id===jobId).job=$('jx').value.trim())};
+$('jOk').onclick=()=>{
+  $('jd').close();pull();if(nope())return render();
+  change(()=>{const x=board().slots.find(s=>s.id===jobId);if(!x)return;x.goal=$('jg').value.trim();if(!$('jw').hidden)x.job=$('jx').value.trim()});
+};
+/* 提案 */
+$('idea').onclick=()=>{$('pt').textContent=`「${board().name}」に加えたいもの`;$('pn').value=$('pj').value='';$('pc').value=2;$('pd').showModal()};
+$('pNo').onclick=()=>$('pd').close();
+$('pOk').onclick=()=>{
+  const name=$('pn').value.trim();if(!name)return $('pn').focus();
+  $('pd').close();const b=board().id;
+  change(()=>(S.props??=[]).push({id:uid(),t:S.cur,b,name,cap:Math.min(40,Math.max(1,Math.floor(+$('pc').value)||1)),job:$('pj').value.trim()}));
+  toast('先生に提案しました！');
+};
+$('jg').onkeydown=$('pn').onkeydown=$('pc').onkeydown=$('kPin').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.preventDefault()};
+/* 子ども用の画面への切り替え */
+$('kids').onclick=()=>{
+  const K=kids();
+  $('kb').innerHTML=boards().map(b=>`<label class="c"><input type="checkbox" value="${esc(b.id)}" ${K.off.includes(b.id)||doneOf(b)?'':'checked'}>「${esc(b.name)}」の磁石を動かして決める${doneOf(b)?'（決定ずみ。チェックすると、また変えられます）':''}</label>`).join('');
+  $('kJob').checked=K.job;$('kDraw').checked=K.draw;$('kProp').checked=K.prop;$('kPin').value=kv('-pin');$('kd').showModal();
+};
+$('kNo').onclick=()=>$('kd').close();
+const saveKids=()=>{
+  kv('-pin',$('kPin').value.normalize('NFKC').trim());
+  change(()=>{
+    const off=new Set(kids().off);
+    $('kb').querySelectorAll('input').forEach(c=>{
+      const k=S.cur+'/'+c.value;
+      if(c.checked){off.delete(c.value);if(S.done)delete S.done[k]}else if(!S.done?.[k])off.add(c.value);
+    });
+    S.kids={off:[...off],job:$('kJob').checked,draw:$('kDraw').checked,prop:$('kProp').checked};
+  });
+  $('kd').close();
+};
+const setKid=v=>{kid=v;kv('-lock',v?'1':'');hist=[];sel=null;look=0;render()};
+$('kSave').onclick=()=>{saveKids();toast('保存しました')};
+$('kGo').onclick=()=>{saveKids();setKid(true)};
+$('kWin').onclick=()=>{saveKids();if(!window.open(location.pathname+'#kids','kakari-kids','width=1200,height=760'))toast('別の画面を開けませんでした。ブラウザのポップアップを許可してください',6000)};
+$('leave').onclick=()=>{$('lp').hidden=!kv('-pin');$('lPin').value=$('lErr').textContent='';$('ld').showModal()};
+$('lNo').onclick=()=>$('ld').close();
+$('lOk').onclick=e=>{
+  e.preventDefault();
+  if(kv('-pin')&&$('lPin').value.normalize('NFKC').trim()!==kv('-pin')){$('lErr').textContent='番号がちがいます';$('lPin').value='';return}
+  $('ld').close();setKid(false);
+};
+/* タイマー */
+let tEnd=0;
+const beep=()=>{try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2)});setTimeout(()=>a.close(),1500)}catch(e){}};
+const tick=()=>{
+  if(!tEnd)return;
+  const n=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$('tt').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+  if(!n){tEnd=0;$('timer').classList.add('end');beep();toast('時間です！',5000)}
+};
+$('tm').onclick=()=>$('timer').hidden=!$('timer').hidden;
+$('timer').onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;$('timer').classList.remove('end');tEnd=+m?Date.now()+m*60000:0;if(!+m){$('timer').hidden=true;$('tt').textContent='0:00'}tick()};
+setInterval(tick,250);
 function draw(sid){
+  pull();if(nope())return render();
   const b=board(),s=b.slots.find(x=>x.id===sid),m=inSlot(b,s);
   for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[m[i],m[j]]=[m[j],m[i]]}
   sel=null;
@@ -471,7 +632,7 @@ function recHTML(){
 const SIZE={A3:[297,420],B4:[257,364],A4:[210,297],B5:[182,257]};
 const sizeName=()=>SIZE[S.size]?S.size:'A4',land=()=>S.dir==='l';
 const pageOf=n=>land()?[SIZE[n][1],SIZE[n][0]]:SIZE[n];
-const jobOf=s=>S.noJob?'':s.job||'';
+const jobOf=s=>S.noJob?'':[s.goal&&'めあて：'+s.goal,s.job].filter(Boolean).join('\n');
 function sheetHTML(){
   if(view==='rec')return`<div class="po">${recHTML()}</div>`;
   const b=board(),grp=b.kind==='group',rot=grp&&b.rot.every>0,k=rot?turn(b):0;
@@ -482,7 +643,7 @@ function sheetHTML(){
     const names=(s,m)=>grp?m.map(h=>`<div class="hn"><span style="background:${bg(h)}">${esc(h.name)}</span></div>${members(h).map(p=>`<span>${esc(p.name)}</span>`).join('')}`).join(''):m.map(p=>`<span>${esc(p.name)}</span>`).join('');
     const n=b.slots.length;
     return`<div class="po poster ${land()?'land':''}"><div class="top"><div class="bunting"></div><div class="ttl">${SMILE}<h2>${esc(S.cls)}の${esc(b.name)}</h2>${rot?`<p>${span(b,k).join('〜')}<br>の担当</p>`:`<p>${esc(S.terms[S.cur].name)}</p>`}</div></div><div class="body ${rot?'sp':''}">
-      <div class="cards ${land()?(n>12?'c4':''):n>18?'c3':''}">${b.slots.map((s,i)=>`<div class="card" style="--c:${BAND[i%8]}"><h4>${icon(s.name)}${esc(s.name)}</h4><div class="nms ${grp?'s':b.slots.length<9?'w':''}">${names(s,inSlot(b,s))}</div>${jobOf(s)?`<div class="jobs">${jobOf(s).split('\n').filter(x=>x.trim()).map(x=>`<span>・${esc(x.trim())}</span>`).join('')}</div>`:''}</div>`).join('')}</div>
+      <div class="cards ${land()?(n>12?'c4':''):n>18?'c3':''}">${b.slots.map((s,i)=>`<div class="card" style="--c:${BAND[i%8]}"><h4>${icon(s.name)}${esc(s.name)}</h4><div class="nms ${grp?'s':b.slots.length<9?'w':''}">${names(s,inSlot(b,s))}</div>${jobOf(s)?`<div class="jobs">${jobOf(s).split('\n').filter(x=>x.trim()).map(x=>`<span>${x.startsWith('めあて：')?`<b>${esc(x)}</b>`:'・'+esc(x.trim())}</span>`).join('')}</div>`:''}</div>`).join('')}</div>
       ${rot?`<div class="side"><h3>これからの交代</h3><table class="turn"><thead><tr><th></th>${ks.map(i=>`<th>${span(b,i)[0]}〜</th>`).join('')}</tr></thead><tbody>${b.slots.map(s=>`<tr><th>${esc(s.name)}</th>${pls.map(pl=>{const m=inSlot(b,s,pl);return`<td${m[0]?` style="background:${bg(m[0])}"`:''}>${m.map(h=>esc(h.name)).join('・')}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}</div><div class="grass"></div></div>`;
   }
   const table=rot?`<h3>交代表</h3><table class="turn"><thead><tr><th></th>${ks.map(i=>`<th>${span(b,i)[0]}〜</th>`).join('')}</tr></thead><tbody>${b.slots.map(s=>`<tr><th>${esc(s.name)}</th>${pls.map(pl=>`<td>${inSlot(b,s,pl).map(h=>esc(h.name)).join('・')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
@@ -510,7 +671,7 @@ function preview(){
   t.style.width=w+'mm';t.style.minHeight=h+'mm';t.innerHTML=fitted();
   t.style.zoom=Math.min(1,(t.parentNode.clientWidth-34)/(w*96/25.4),land()?1:.62);
   $('size').value=sizeName();$('dir').value=land()?'l':'p';$('withJob').checked=!S.noJob;
-  $('jobCk').hidden=view==='rec'||!board().slots.some(x=>x.job);
+  $('jobCk').hidden=view==='rec'||!board().slots.some(x=>x.job||x.goal);
   $('szNote').textContent=`${sizeName()}（${pw}×${ph}mm）で印刷します。次に開く印刷画面でも、用紙が${sizeName()}になっているか確かめてください。`;
 }
 addEventListener('beforeprint',preparePrint);
@@ -538,7 +699,7 @@ $('tabs').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;view=v=
 $('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());sel=null;store();render()}};
 $('jobs').onclick=()=>{S.hideJob=!S.hideJob;store();render()};
 $('clear').onclick=()=>{sel=null;change(()=>board().place={});toast('磁石を全部戻しました。「元に戻す」で取り消せます')};
-const blank=bs=>bs.map(b=>({...structuredClone(b),place:{},...(b.rot&&{rot:{...b.rot,start:monday(),adj:0}})}));
+const blank=bs=>bs.map(b=>({...structuredClone(b),slots:b.slots.map(({goal,...x})=>x),place:{},...(b.rot&&{rot:{...b.rot,start:monday(),adj:0}})}));
 $('prev').onclick=()=>{look=turn(board())-nowTurn(board())-1;sel=null;render()};
 $('next').onclick=()=>{look++;sel=null;render()};
 $('now').onclick=()=>{look=0;sel=null;render()};
@@ -574,7 +735,7 @@ function drawDraft(){
 }
 const sums=n=>document.querySelectorAll('.sum').forEach((e,i)=>{const g=draft[i].kind==='group',c=draft[i].slots.reduce((a,s)=>a+s.cap,0);e.textContent=g?`担当の合計 ${c}班 ／ 班の数 ${hanOf(draft).slots.length}班`:`定員の合計 ${c}人 ／ 名簿 ${n}人`});
 $('set').onclick=()=>{
-  draft=structuredClone(boards());
+  draft=structuredClone(boards());orig=structuredClone(draft);
   $('fClass').value=S.cls;$('fRoster').value=rosterText();$('fNewTerm').value='';$('fTerm').textContent=S.terms[S.cur].name;
   document.querySelector(`[name=th][value=${document.body.dataset.theme}]`).checked=true;
   document.querySelector(`[name=mc][value=${S.plain?'plain':'color'}]`).checked=true;
@@ -611,6 +772,11 @@ $('ok').onclick=()=>{
     S.plain=document.querySelector('[name=mc]:checked').value==='plain';
     S.cls=$('fClass').value.trim()||'クラス';
     draft.forEach(b=>{
+      const now=boards().find(x=>x.id===b.id),was=orig.find(x=>x.id===b.id); // 設定を開いている間の、子どもの画面での変更を残す
+      if(now&&now.kind===b.kind){
+        b.place={...now.place};
+        b.slots.forEach(x=>{const n=now.slots.find(q=>q.id===x.id),w=was?.slots.find(q=>q.id===x.id);if(n&&w){x.goal=n.goal;if(x.job===w.job)x.job=n.job}});
+      }
       b.name=b.name.trim()||'表';b.slots=b.slots.filter(s=>s.name.trim());
       b.slots.forEach(x=>x.job=(x.job||'').trim());
       if(b.kind==='group'&&!b.rot.every)b.rot.adj=0;
@@ -635,7 +801,9 @@ $('file').onchange=async e=>{
   if(!valid(n))return toast('このファイルは読み込めませんでした。係決めボードの控えを選んでください');
   sel=null;view=0;look=0;change(()=>S=migrate(n));toast('控えを読み込みました');
 };
-render();
+store();render();
+const follow=()=>{if(!drags.size&&pull())render()};
+addEventListener('storage',e=>{if(e.key===KEY)follow()});setInterval(follow,1000);
 }
 </script>
 </body>
