@@ -84,10 +84,33 @@ const out = process.argv[2];
   await shot('4_完成');
   for (const [v, n] of [['0', '係'], ['1', '班'], ['2', '掃除'], ['rec', '記録']]) {
     await p.click(`[data-v="${v}"]`); await p.click('#doPrint');
+    await p.waitForTimeout(100); await shot('プレビュー_' + n);
+    assert.ok((await p.locator('#sheet').innerText()).includes('1年1組')); await p.click('#goPrint');
     const pdf = await p.pdf({ preferCSSPageSize: true, path: out && path.join(out, `印刷_${n}.pdf`) });
     assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1, n + 'が1枚に収まらない');
   }
-  await shot('5_記録');
+  await p.click('[data-v="2"]'); await p.click('#doPrint'); await p.click('[value=simple]'); await p.click('#goPrint');
+  const simple = await p.pdf({ preferCSSPageSize: true, path: out && path.join(out, '印刷_掃除_シンプル.pdf') });
+  assert.equal((simple.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1);
+  // 40人・係20個・8班・掃除8か所でも、掲示物は A4 1枚に収まる
+  const keep = await p.evaluate(() => { const k = 'kakari-board-v1', old = localStorage[k], s = JSON.parse(old), id = i => 'x' + i;
+    s.paper = 'poster'; s.roster = [...Array(40)].map((_, i) => ({ id: id(i), no: i + 1, name: '佐々木 けんたろう' }));
+    const [a, b, c] = s.terms[0].boards;
+    const fill = (bd, n, cap, name) => { bd.slots = [...Array(n)].map((_, i) => ({ id: bd.id + i, name: name(i), cap })); };
+    fill(a, 20, 2, i => '保健体育係' + i); fill(b, 8, 5, i => i + 1 + '班'); fill(c, 8, 1, i => '階段・昇降口' + i);
+    a.place = {}; b.place = {}; c.place = {};
+    s.roster.forEach((r, i) => { a.place[r.id] = a.slots[i >> 1].id; b.place[r.id] = b.slots[Math.floor(i / 5)].id; });
+    b.slots.forEach((h, i) => { c.place[h.id] = c.slots[i].id; });
+    localStorage[k] = JSON.stringify(s); return old; });
+  await p.reload();
+  for (const v of [0, 1, 2]) {
+    await p.click(`[data-v="${v}"]`); await p.click('#doPrint'); await p.click('#goPrint');
+    const big = await p.pdf({ preferCSSPageSize: true, path: out && path.join(out, `40人_${v}.pdf`) });
+    assert.equal((big.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1, `40人の表${v}が1枚に収まらない`);
+  }
+  await p.evaluate(o => { localStorage['kakari-board-v1'] = o; }, keep); await p.reload();
+  for (const t of ['sky', 'cork', 'board']) { await p.click('#set'); await p.click(`[value=${t}]`); await p.click('#ok'); await p.click('[data-v="0"]'); await shot('デザイン_' + t); }
+  await p.click('[data-v=rec]'); await shot('5_記録');
 
   // 班の磁石と自動交代
   const duty = () => p.locator('.slot').evaluateAll(a => a.map(x => [...x.querySelectorAll('.mag')].map(m => m.textContent).join('+')).join(' '));
