@@ -92,11 +92,44 @@ const out = process.argv[2];
   await p.click('[data-v="2"]'); await p.click('#doPrint'); await p.click('[value=simple]'); await p.click('#goPrint');
   const simple = await p.pdf({ preferCSSPageSize: true, path: out && path.join(out, '印刷_掃除_シンプル.pdf') });
   assert.equal((simple.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1);
+  // 仕事の内容：表の上で書く、設定で書く、印刷に載る／載せない
+  await p.click('[data-v="0"]'); await slot('黒板係').locator('.job').click();
+  await p.fill('#jx', '黒板を消す\n<b>日付</b>を書く'); await shot('仕事を書く'); await p.click('#jOk');
+  assert.equal(await slot('黒板係').locator('.job').innerText(), '黒板を消す\n<b>日付</b>を書く');
+  await p.click('#set'); await p.locator('[data-b="2"] [data-j="0"] [data-k=job]').fill('机を運ぶ');
+  await p.locator('[data-b="2"]').scrollIntoViewIfNeeded(); await shot('設定_仕事'); await p.click('#ok');
+  await p.click('[data-v="2"]'); assert.equal(await slot('教室').locator('.job').innerText(), '机を運ぶ');
+  await p.click('#doPrint'); await p.click('[value=poster]'); assert.ok((await p.locator('#sheet').innerText()).includes('机を運ぶ'));
+  await p.uncheck('#withJob'); assert.ok(!(await p.locator('#sheet').innerText()).includes('机を運ぶ')); await p.check('#withJob');
+  await p.click('#pvClose'); await p.click('[data-v="0"]'); await p.click('#jobs');
+  assert.equal(await p.locator('.job').count(), 0); await shot('仕事をかくす'); await p.click('#jobs');
+  // 用紙：すべての大きさ・向きで、指定した寸法の1枚になる
+  const mm = { A3: [297, 420], B4: [257, 364], A4: [210, 297], B5: [182, 257] };
+  const saved = await p.evaluate(() => localStorage['kakari-board-v1']);
+  await Promise.all(['0', '1', '2', 'rec'].map(async v => { // 表ごとに別の画面で並行して確かめる
+  const c = await browser.newContext({ viewport: { width: 1366, height: 768 } }), p = await c.newPage();
+  p.on('pageerror', e => errors.push(e.message));
+  await p.clock.setFixedTime(new Date(2027, 0, 13, 10));
+  await p.addInitScript(o => { window.print = () => {}; localStorage['kakari-board-v1'] ??= o; }, saved);
+  await p.goto('file://' + path.join(__dirname, '..', '係決めボード.html'));
+  for (const st of v === 'rec' ? [''] : ['simple', 'poster']) for (const d of ['l', 'p']) for (const z of ['A3', 'B4', 'B5', 'A4']) {
+    await p.click(`[data-v="${v}"]`); await p.click('#doPrint'); if (st) await p.click(`[value=${st}]`);
+    await p.selectOption('#size', z); await p.selectOption('#dir', d);
+    if (d === 'l' && z === 'A3') { if (out) await p.screenshot({ path: path.join(out, `よこ_${v}${st}.png`) }); }
+    await p.click('#goPrint');
+    const f = (await p.pdf({ preferCSSPageSize: true, printBackground: true, path: out && path.join(out, `用紙_${v}${st}_${d}_${z}.pdf`) })).toString('latin1');
+    const name = [v, st, d, z].join(' ');
+    assert.equal((f.match(/\/Type\s*\/Page\b/g) || []).length, 1, name + ' が1枚に収まらない');
+    const box = f.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/).slice(1).map(x => x / 72 * 25.4), want = d === 'l' ? [...mm[z]].reverse() : mm[z];
+    assert.ok(Math.abs(box[0] - want[0]) < 1 && Math.abs(box[1] - want[1]) < 1, name + ' ' + box);
+  }
+  await c.close(); }));
+
   // 40人・係20個・8班・掃除8か所でも、掲示物は A4 1枚に収まる
   const keep = await p.evaluate(() => { const k = 'kakari-board-v1', old = localStorage[k], s = JSON.parse(old), id = i => 'x' + i;
     s.paper = 'poster'; s.roster = [...Array(40)].map((_, i) => ({ id: id(i), no: i + 1, name: '佐々木 けんたろう' }));
     const [a, b, c] = s.terms[0].boards;
-    const fill = (bd, n, cap, name) => { bd.slots = [...Array(n)].map((_, i) => ({ id: bd.id + i, name: name(i), cap })); };
+    const fill = (bd, n, cap, name) => { bd.slots = [...Array(n)].map((_, i) => ({ id: bd.id + i, name: name(i), cap, job: '次の授業の持ち物を聞く\n授業の連絡を書く\n教材の準備・片付け' })); };
     fill(a, 20, 2, i => '保健体育係' + i); fill(b, 8, 5, i => i + 1 + '班'); fill(c, 8, 1, i => '階段・昇降口' + i);
     a.place = {}; b.place = {}; c.place = {};
     s.roster.forEach((r, i) => { a.place[r.id] = a.slots[i >> 1].id; b.place[r.id] = b.slots[Math.floor(i / 5)].id; });
