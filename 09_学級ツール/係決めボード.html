@@ -201,6 +201,11 @@ dialog .btn:not(.main){background:#efe9d8}
     <label><input type="radio" name="th" value="sky"><span class="sw" style="background:linear-gradient(#a9dcf8 60%,#7cc576 60%)"></span>青空</label>
     <label><input type="radio" name="th" value="cork"><span class="sw" style="background:#dcb27c"></span>コルクボード</label>
   </div>
+  <h3>名前の磁石の色</h3>
+  <div class="pick">
+    <label><input type="radio" name="mc" value="color"><span class="sw" style="background:linear-gradient(90deg,#ffb3a7 33%,#ffd97a 33% 66%,#a8d8f5 66%)"></span>色あり（班ごとの色）</label>
+    <label><input type="radio" name="mc" value="plain"><span class="sw" style="background:#fffdf4;border:1px solid #999"></span>色なし（全員同じ白）</label>
+  </div>
   <h3>名簿</h3>
   <p>1行に1人。Excelの名簿から「番号・名前」または「名前」の列をコピーして、そのまま貼り付けられます。</p>
   <textarea id="fRoster" aria-label="名簿"></textarea>
@@ -344,6 +349,7 @@ let popId=null,wasDone=null;
 /* 磁石の色：班の色にそろえる。班がまだ1人も決まっていなければ順番に色を付ける */
 const colorOf=p=>{
   if(board().kind==='group')return BAND[items(board()).indexOf(p)%8];
+  if(S.plain)return'#fffdf4';
   const h=hanOf(boards()),any=S.roster.some(q=>h.place[q.id]),i=any?h.slots.findIndex(x=>x.id===h.place[p.id]):S.roster.indexOf(p);
   return i<0?'#fffdf4':BAND[i%8];
 };
@@ -571,6 +577,7 @@ $('set').onclick=()=>{
   draft=structuredClone(boards());
   $('fClass').value=S.cls;$('fRoster').value=rosterText();$('fNewTerm').value='';$('fTerm').textContent=S.terms[S.cur].name;
   document.querySelector(`[name=th][value=${document.body.dataset.theme}]`).checked=true;
+  document.querySelector(`[name=mc][value=${S.plain?'plain':'color'}]`).checked=true;
   drawDraft();$('dlg').showModal();
 };
 $('fRoster').oninput=()=>sums(parseRoster($('fRoster').value).length);
@@ -601,6 +608,7 @@ $('ok').onclick=()=>{
   sel=null;look=0;
   change(()=>{
     S.theme=document.querySelector('[name=th]:checked').value;
+    S.plain=document.querySelector('[name=mc]:checked').value==='plain';
     S.cls=$('fClass').value.trim()||'クラス';
     draft.forEach(b=>{
       b.name=b.name.trim()||'表';b.slots=b.slots.filter(s=>s.name.trim());

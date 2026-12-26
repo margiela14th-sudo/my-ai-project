@@ -92,6 +92,13 @@ const out = process.argv[2];
   await p.click('[data-v="2"]'); await p.click('#doPrint'); await p.click('[value=simple]'); await p.click('#goPrint');
   const simple = await p.pdf({ preferCSSPageSize: true, path: out && path.join(out, '印刷_掃除_シンプル.pdf') });
   assert.equal((simple.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1);
+  // 名前の磁石の色なし：名前は全員同じ色、班の磁石は色つきのまま。読み込み直しても残る
+  const colors = () => p.locator('.mag').evaluateAll(a => new Set(a.map(m => m.style.getPropertyValue('--m'))).size);
+  const setColor = async v => { await p.click('#set'); if (v === 'plain') await shot('設定_色'); await p.click(`[value=${v}]`); await p.click('#ok'); };
+  await p.click('[data-v="0"]'); assert.ok(await colors() > 1);
+  await setColor('plain'); await p.reload(); assert.equal(await colors(), 1); await shot('色なし');
+  await p.click('[data-v="2"]'); assert.equal(await colors(), 6);
+  await setColor('color'); await p.click('[data-v="0"]'); assert.ok(await colors() > 1);
   // 仕事の内容：表の上で書く、設定で書く、印刷に載る／載せない
   await p.click('[data-v="0"]'); await slot('黒板係').locator('.job').click();
   await p.fill('#jx', '黒板を消す\n<b>日付</b>を書く'); await shot('仕事を書く'); await p.click('#jOk');
