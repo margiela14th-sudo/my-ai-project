@@ -10,8 +10,8 @@ H = os.path.dirname(os.path.abspath(__file__)); D = json.load(open(os.path.join(
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, '..', '学年末所見・指導要録連動メーカーDX.xlsx')
 F0, F1 = 6, 50          # 名簿45人分の行
 E0, E1 = 6, 405         # ⑤は400件
-N = ['①使用方法・基本設定', '②名簿登録', '③学期別記録', '④キーワード・行動の記録', '⑤具体的エピソード', '⑥通知表所見', '⑦指導要録', '⑧道徳・総合的な学習', '⑨文例辞書', '⑩作成進捗一覧']
-wb = Workbook(); wb.remove(wb.active); W = [wb.create_sheet(n) for n in N]; s1, s2, s3, s4, s5, s6, s7, s8, s9, s10 = W
+N = ['①使用方法・基本設定', '②名簿登録', '③学期別記録', '④キーワード・行動の記録', '⑤具体的エピソード', '⑥通知表所見', '⑦指導要録', '⑧道徳・総合的な学習', '⑨文例辞書', '⑩作成進捗一覧', '1学期の所見', '2学期の所見', '年間一覧']
+wb = Workbook(); wb.remove(wb.active); W = [wb.create_sheet(n) for n in N]; s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, st1, st2, sy = W
 q = lambda i: "'" + N[i - 1] + "'!"
 FN = '游ゴシック'; navy = PatternFill('solid', fgColor='1F3A5F'); inp = PatternFill('solid', fgColor='FFFBE6'); auto = PatternFill('solid', fgColor='E8F1FA'); hlp = PatternFill('solid', fgColor='F0F0F0')
 th = Side(style='thin', color='B8C7D8'); bd = Border(left=th, right=th, top=th, bottom=th)
@@ -115,8 +115,10 @@ for i, (a, v, l, n, nm) in enumerate(ST):
     if nm: names(nm, f"{q(1)}$B${r}")
 v = DataValidation(type='whole', operator='between', formula1='10', formula2='2000', showErrorMessage=True); v.error = '10～2000の整数を入力してください。'; s1.add_data_validation(v); v.add('B9:B12')
 T = [('使い方', None), ('STEP1　名簿登録', '②に出席番号と氏名を貼り付けます（右クリック→「値」で貼り付け）。番号は数字で入力します。'),
- ('STEP2　情報入力', '④でキーワードと○を選びます。⑤に具体的な姿を1行に1つ書きます。③には各学期の所見を貼り付けて参照用に残せます。③の1～3学期の文は自動では使いません。使う箇所を先生が⑤へ写してください。'),
- ('STEP3　所見作成', '⑥と⑦に文案が自動で出ます。直すときは「手直し欄」に入力します。手直し欄の文が確定文になります。'),
+ ('STEP2　情報入力', '④でキーワードと○を選びます。⑤に具体的な姿を1行に1つ書き、学期を選びます。③には各学期の所見を貼り付けて参照用に残せます。③の1～3学期の文は自動では使いません。使う箇所を先生が⑤へ写してください。'),
+ ('1・2学期の所見', '⑤で学期を「1学期」「2学期」にすると、「1学期の所見」「2学期の所見」に文案が出ます。その記録は指導要録にも使います。入力しなくても、学年末と要録は作れます。'),
+ ('年間一覧', '1学期・2学期・学年末・指導要録を1人1行で並べて確かめられます。1・2学期の所見がすでにあるときは、③に貼り付けると年間一覧に表示します。'),
+ ('STEP3　所見作成', '⑥（学年末）と⑦に文案が自動で出ます。直すときは「手直し欄」に入力します。手直し欄の文が確定文になります。'),
  ('確定のしかた', '自動文案は、記録を変えると変わります。確定するときは文案をコピーし、手直し欄に「値」で貼り付けてから、状態を「確認済み」にします。'),
  ('エピソードの書き方', '1つのセルに1文。「～した」「～していた」で終えます。例：解き方を友達に説明した → 通知表「…説明しました。」／要録「…説明した。」'),
  ('記入例（⑤）', '3番｜3学期｜教科・学習｜（キーワード空欄可）｜数学｜一次関数｜（役割空欄）｜解き方を友達に説明した'),
@@ -192,7 +194,7 @@ dv(s4, f'J{F0}:S{F1}', '"○"'); hide(s4, 'T', 'AL')
 # ---------- ⑤ ----------
 title(s5, '⑤具体的エピソード', '1行に1つの事実を書きます。エピソードは「～した」「～していた」で終えます。「表彰・資格・検定」は確認済に○がある行だけを使います。')
 HS = ['出席番号', '氏名', '学期', '分類', 'キーワード', '教科・活動名', '単元・テーマ', '役割', '具体的エピソード', '結果', '日付', '通知表', '指導要録', '重要', '確認済', '判定', '通知表の文', '要録の文']
-heads(s5, 5, HS + ['通キー', '要キー', 'KW', 'EP', '文末', '辞書', '名称', '前文末', '場面通', '場面要', '結果文', '結果通'], [10, 16, 9, 22, 22, 18, 20, 14, 44, 14, 16, 8, 8, 7, 8, 22, 46, 46] + [10] * 12)
+heads(s5, 5, HS + ['通キー', '要キー', 'KW', 'EP', '文末', '辞書', '名称', '前文末', '場面通', '場面要', '結果文', '結果通', '1学キー', '2学キー'], [10, 16, 9, 22, 22, 18, 20, 14, 44, 14, 16, 8, 8, 7, 8, 22, 46, 46] + [10] * 14)
 names('recNo', f"{q(5)}$A${E0}:$A${E1}")
 for r in range(E0, E1 + 1):
     cell(s5, f'A{r}', None, 'i', mid); cell(s5, f'B{r}', f'=IF(A{r}="","",IFERROR(INDEX({RM},MATCH(A{r},{RN},0)),"名簿になし"))', 'iu')
@@ -228,21 +230,26 @@ for r in range(E0, E1 + 1):
     key = lambda order: f'A{r}*1000000+IF(N{r}="○",0,100000)+{order}*1000+ROW()'
     X('S', f'IF(AND({ok},L{r}="○",NOT({hai}),OR(cardMode="年間総括型",AND(OR(C{r}="3学期",C{r}="年間",C{r}=""),OR(D{r}<>"年間の成長",cardMode<>"3学期中心")),AND(D{r}="年間の成長",cardMode<>"3学期中心"))),{key(f"IFERROR(MATCH(D{r},{CATL},0),20)")},"")')
     X('T', f'IF(AND({ok},M{r}="○",SUMPRODUCT(--ISNUMBER(FIND({{"期待し","楽しみです","ください","ましょう","でしょう","てほしい","願って"}},Q{r})))=0,IF(recMode="重要事項のみ",N{r}="○",IF(recMode="3学期を中心",OR(C{r}="3学期",C{r}="年間",C{r}=""),TRUE))),{key(f"IFERROR(MATCH(D{r},{CATL},0),20)")},"")')
+for r in range(E0, E1 + 1):
+    for c, tm in (('AE', '1学期'), ('AF', '2学期')):
+        cell(s5, f'{c}{r}', f'=IF(AND(OR(P{r}="使用可",P{r}="文末を「～した」に",P{r}="1行に1文で"),L{r}="○",C{r}="{tm}",D{r}<>"年間の成長",NOT(OR(U{r}="効果のあった支援・配慮",U{r}="効果のあった配慮"))),A{r}*1000000+IF(N{r}="○",0,100000)+IFERROR(MATCH(D{r},{CATL},0),20)*1000+ROW(),"")', 'x')
 dv(s5, f'C{E0}:C{E1}', '"1学期,2学期,3学期,年間"'); dv(s5, f'D{E0}:D{E1}', CATL)
 dv(s5, f'E{E0}:E{E1}', f"OFFSET({q(9)}$B$5,MATCH($D{E0},{q(9)}$A$6:$A${DL},0),0,COUNTIF({q(9)}$A$6:$A${DL},$D{E0}),1)", False, '先に分類を選ぶと、分類に合うキーワードが出ます。エピソードを書けば空欄でも構いません。')
-dv(s5, f'L{E0}:O{E1}', '"○"'); hide(s5, 'S', 'AD'); s5.auto_filter.ref = f'A5:R{E1}'
+dv(s5, f'L{E0}:O{E1}', '"○"'); hide(s5, 'S', 'AF'); s5.auto_filter.ref = f'A5:R{E1}'
 red = PatternFill('solid', bgColor='FAD4D0'); yel = PatternFill('solid', bgColor='FFEFC2'); grn = PatternFill('solid', bgColor='CDEBD8'); gry = PatternFill('solid', bgColor='E3E3E3')
 s5.conditional_formatting.add(f'P{E0}:P{E1}', FormulaRule(formula=[f'$P{E0}="使用可"'], fill=grn)); s5.conditional_formatting.add(f'P{E0}:P{E1}', FormulaRule(formula=[f'$P{E0}<>""'], fill=red))
 for ws in (s3, s4, s8): ws.conditional_formatting.add(f'A{F0}:B{F1}', FormulaRule(formula=[MIS(F0)], fill=red))
 
 # ---------- ⑥⑦ ----------
-def out(ws, t, ttl, note):
+def out(ws, t, ttl, note, term=0):
     title(ws, ttl, note); P = 'ました' if t == 'C' else 'た'
     heads(ws, 5, ['出席番号', '氏名', '確定文（転記用）', '字数', '判定', '状態', '自動文案', '手直し欄（ここに入力した文が確定文になります）'], [10, 16, 62, 8, 32, 12, 56, 62])
     # 優先順の材料：⑤の1～3 → 成長(③) → ⑤の4～6 → ④ → 実績(③)
     src = [('e', 1), ('e', 2), ('e', 3), ('g', 'M' if t == 'C' else 'N'), ('e', 4), ('e', 5), ('e', 6)] + [('k', c) for c in (('X', 'Z', 'AD', 'AH', 'AB', 'AJ') if t == 'C' else ('Y', 'AA', 'AE', 'AI', 'AC', 'AK'))] + [('g', 'O' if t == 'C' else 'P')]
-    n = len(src); S0 = 9; C0 = S0 + n; disp = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 3]
+    if term: src = [('e', i) for i in range(1, 9)]
+    n = len(src); S0 = 9; C0 = S0 + n; disp = list(range(n)) if term else [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 3]
     R3, R4 = CL(C0 + n), CL(C0 + n + 1); AL = CL(C0 + n + 2); KR = f"{q(5)}${'S' if t=='C' else 'T'}${E0}:${'S' if t=='C' else 'T'}${E1}"; QR = f"{q(5)}${'Q' if t=='C' else 'R'}${E0}:${'Q' if t=='C' else 'R'}${E1}"
+    if term: kc = ['', 'AE', 'AF'][term]; KR = f"{q(5)}${kc}${E0}:${kc}${E1}"
     lim = 'cardLimit' if t == 'C' else 'recLimit'
     for i in range(n): cell(ws, f'{CL(S0+i)}5', f'材料{i+1}', 'h'); cell(ws, f'{CL(C0+i)}5', f'累計{i+1}', 'h')
     for c, h in ((R3, '③行'), (R4, '④行'), (AL, '全材料')): cell(ws, f'{c}5', h, 'h')
@@ -264,7 +271,7 @@ def out(ws, t, ttl, note):
         firstx = ''; 
         for i in reversed(range(n)): firstx = f'IF({CL(S0+i)}{r}<>"",{CL(S0+i)}{r},{firstx or chr(34)*2})'
         body = f'IF({last}=0,{firstx},{"&".join(parts)})'
-        if t == 'C': body += f'&IF(AND(closer<>"",{last}>0,{last}+LEN(closer)<={lim}),closer,"")'
+        if t == 'C' and not term: body += f'&IF(AND(closer<>"",{last}>0,{last}+LEN(closer)<={lim}),closer,"")'
         else: pass
         cell(ws, f'G{r}', '=' + body, 'a'); cell(ws, f'H{r}', None, 'i')
         cell(ws, f'C{r}', f'=IF(A{r}="","",IF(H{r}<>"",H{r},IF(RIGHT(G{r},1)=CHAR(10),LEFT(G{r},LEN(G{r})-1),G{r})))', 'a')
@@ -280,14 +287,16 @@ def out(ws, t, ttl, note):
                f'&IF(SUMPRODUCT(--($C${F0}:$C${F1}=C{r}))>1,"同じ文の人がいる　","")&IF(OR(ISNUMBER(FIND("。。",C{r})),ISNUMBER(FIND("、、",C{r})),ISNUMBER(FIND("、。",C{r})),RIGHT(C{r},1)<>"。"),"句読点　","")'
                f'&IF(AND(H{r}="",COUNTIFS(recNo,A{r},{q(5)}$P${E0}:$P${E1},"文末*")>0),"⑤の文末を確認　","")'
                f'&IF(AND(F{r}="確認済み",H{r}=""),"手直し欄に確定文を値貼り付け　","")')
-        cell(ws, f'E{r}', f'=IF(A{r}="","",IF(C{r}="","記録が未入力",IF(({chk})="","OK",{chk})))', 'a'); cell(ws, f'F{r}', None, 'i', mid)
+        cell(ws, f'E{r}', f'=IF(A{r}="","",IF(C{r}="","{"" if term else "記録が未入力"}",IF(({chk})="","OK",{chk})))', 'a'); cell(ws, f'F{r}', None, 'i', mid)
     dv(ws, f'F{F0}:F{F1}', '"下書き,確認済み"'); hide(ws, CL(S0), AL)
     ws.conditional_formatting.add(f'E{F0}:E{F1}', FormulaRule(formula=[f'$E{F0}="OK"'], fill=grn)); ws.conditional_formatting.add(f'E{F0}:E{F1}', FormulaRule(formula=[f'$E{F0}<>""'], fill=yel))
     ws.conditional_formatting.add(f'F{F0}:F{F1}', FormulaRule(formula=[f'$F{F0}="確認済み"'], fill=grn)); ws.conditional_formatting.add(f'F{F0}:F{F1}', FormulaRule(formula=[f'AND($C{F0}<>"",$F{F0}<>"確認済み")'], fill=yel))
     ws.conditional_formatting.add(f'D{F0}:D{F1}', FormulaRule(formula=[f'AND($D{F0}<>"",$D{F0}>{lim})'], fill=red))
     for r in range(F0, F1 + 1): ws.row_dimensions[r].height = 76
-out(s6, 'C', '⑥通知表所見', '自動文案は「です・ます」です。直すときは手直し欄に入力します。A～C列をコピーすると転記用の一覧になります。')
-out(s7, 'R', '⑦指導要録', '自動文案は常体です。通知表と同じ記録から、要録用に選び直して組み立てます。')
+out(st1, 'C', '1学期の所見', '⑤で学期を「1学期」にした記録から文案を作ります。入力しなくても、学年末の所見と指導要録は作れます。', 1)
+out(st2, 'C', '2学期の所見', '⑤で学期を「2学期」にした記録から文案を作ります。入力しなくても、学年末の所見と指導要録は作れます。', 2)
+out(s6, 'C', '⑥通知表所見（学年末）', '自動文案は「です・ます」です。直すときは手直し欄に入力します。A～C列をコピーすると転記用の一覧になります。')
+out(s7, 'R', '⑦指導要録', '自動文案は常体です。1・2学期と学年末の記録から、要録用に選び直して組み立てます。')
 
 # ---------- ⑧ ----------
 title(s8, '⑧道徳・総合的な学習', '道徳は個人内評価として、学習の様子を書きます。数値評価や他の児童生徒との比較はしません。')
@@ -307,19 +316,30 @@ dv(s8, f'D{F0}:D{F1}', kwlist('道徳'), False); dv(s8, f'G{F0}:G{F1}', kwlist('
 s8.conditional_formatting.add(f'Y{F0}:Y{F1}', FormulaRule(formula=[f'$Y{F0}="OK"'], fill=grn)); s8.conditional_formatting.add(f'Y{F0}:Y{F1}', FormulaRule(formula=[f'$Y{F0}<>""'], fill=yel)); s8.conditional_formatting.add(f'Z{F0}:Z{F1}', FormulaRule(formula=[f'$Z{F0}="確認済み"'], fill=grn))
 
 # ---------- ⑩ ----------
-title(s10, '⑩作成進捗一覧', '状態は⑥⑦⑧で選んだ内容が反映されます。このシートは入力不要です。', False)
-for i, h in enumerate(['', '未作成', '下書き', '確認済み', '確認済みの割合']): cell(s10, f'{CL(8+i)}5', h, 'h'); s10.column_dimensions[CL(8+i)].width = 15
-heads(s10, 5, ['出席番号', '氏名', '通知表', '指導要録', '道徳・総合', '⑤の記録数'], [10, 18, 13, 13, 13, 12]); s10.column_dimensions['G'].width = 3
+title(s10, '⑩作成進捗一覧', '状態は各シートで選んだ内容が反映されます。③に貼った1・2学期の所見は「確認済み」と数えます。このシートは入力不要です。', False)
+for i, h in enumerate(['', '未作成', '下書き', '確認済み', '確認済みの割合']): cell(s10, f'{CL(10+i)}5', h, 'h'); s10.column_dimensions[CL(10+i)].width = 15
+heads(s10, 5, ['出席番号', '氏名', '1学期', '2学期', '学年末', '指導要録', '道徳・総合', '⑤の記録数'], [10, 18] + [12] * 6); s10.column_dimensions['I'].width = 3
 for r in range(F0, F1 + 1):
     idcols(s10, r, 'a'); a = f'A{r}'
-    for c, sh, txt, st in (('C', 6, 'C', 'F'), ('D', 7, 'C', 'F')): cell(s10, f'{c}{r}', f'=IF({a}="","",IF({q(sh)}{txt}{r}="","未作成",IF({q(sh)}{st}{r}="確認済み","確認済み","下書き")))', 'a', mid)
-    cell(s10, f'E{r}', f'=IF({a}="","",IF({q(8)}Q{r}&{q(8)}R{r}&{q(8)}S{r}&{q(8)}T{r}="","未作成",IF({q(8)}Z{r}="確認済み","確認済み","下書き")))', 'a', mid)
-    cell(s10, f'F{r}', f'=IF({a}="","",COUNTIF(recNo,{a}))', 'a', mid)
-for i, (n, c) in enumerate((('通知表', 'C'), ('指導要録', 'D'), ('道徳・総合', 'E'))):
-    r = 6 + i; cell(s10, f'H{r}', n, 'a')
-    for col, s in (('I', '未作成'), ('J', '下書き'), ('K', '確認済み')): cell(s10, f'{col}{r}', f'=COUNTIF(${c}${F0}:${c}${F1},"{s}")', 'a', mid)
-    cell(s10, f'L{r}', f'=IF(SUM(I{r}:K{r})=0,0,K{r}/SUM(I{r}:K{r}))', 'a', mid).number_format = '0%'
-for s, f in (('確認済み', grn), ('下書き', yel), ('未作成', gry)): s10.conditional_formatting.add(f'C{F0}:E{F1}', FormulaRule(formula=[f'C{F0}="{s}"'], fill=f))
+    for c, sh in (('C', 11), ('D', 12), ('E', 6), ('F', 7)): cell(s10, f'{c}{r}', f'=IF({a}="","",IF({q(sh)}C{r}="",' + (f'IF({q(13)}{c}{r}<>"","確認済み","なし")' if sh > 10 else '"未作成"') + f',IF({q(sh)}F{r}="確認済み","確認済み","下書き")))', 'a', mid)
+    cell(s10, f'G{r}', f'=IF({a}="","",IF({q(8)}Q{r}&{q(8)}R{r}&{q(8)}S{r}&{q(8)}T{r}="","未作成",IF({q(8)}Z{r}="確認済み","確認済み","下書き")))', 'a', mid)
+    cell(s10, f'H{r}', f'=IF({a}="","",COUNTIF(recNo,{a}))', 'a', mid)
+for i, (n, c) in enumerate((('1学期（任意）', 'C'), ('2学期（任意）', 'D'), ('学年末', 'E'), ('指導要録', 'F'), ('道徳・総合', 'G'))):
+    r = 6 + i; cell(s10, f'J{r}', n, 'a')
+    for col, s in (('K', '未作成'), ('L', '下書き'), ('M', '確認済み')): cell(s10, f'{col}{r}', f'=COUNTIF(${c}${F0}:${c}${F1},"{s}")' + (f'+COUNTIF(${c}${F0}:${c}${F1},"なし")' if s == '未作成' else ''), 'a', mid)
+    cell(s10, f'N{r}', f'=IF(SUM(K{r}:M{r})=0,0,M{r}/SUM(K{r}:M{r}))', 'a', mid).number_format = '0%'
+for s, f in (('確認済み', grn), ('下書き', yel), ('未作成', gry)): s10.conditional_formatting.add(f'C{F0}:G{F1}', FormulaRule(formula=[f'C{F0}="{s}"'], fill=f))
+
+# ---------- 年間一覧 ----------
+title(sy, '年間一覧', '1学期・2学期・学年末の所見と指導要録を並べて見る表です。このシートは入力不要です。③に貼り付けた過去の所見も表示します。', False)
+heads(sy, 5, ['出席番号', '氏名', '1学期の所見', '2学期の所見', '学年末の所見', '指導要録', '道徳（要録）', '総合（要録）'], [10, 16, 44, 44, 44, 50, 32, 32])
+for r in range(F0, F1 + 1):
+    idcols(sy, r, 'a')
+    for c, i, tc in (('C', 11, 'C'), ('D', 12, 'D')): cell(sy, f'{c}{r}', f'=IF(A{r}="","",IF({q(i)}C{r}<>"",{q(i)}C{r},IFERROR(INDEX({q(3)}${tc}${F0}:${tc}${F1},MATCH(A{r},{q(3)}$A${F0}:$A${F1},0))&"","")))', 'a')
+    for c, i, k in (('E', 6, 'C'), ('F', 7, 'C'), ('G', 8, 'R'), ('H', 8, 'T')): cell(sy, f'{c}{r}', f'=IF(A{r}="","",{q(i)}{k}{r}&"")', 'a')
+    sy.row_dimensions[r].height = 92
+sy.print_area = f'A1:H{F1}'
+wb._sheets = [s1, s2, s3, s4, s5, st1, st2, s6, s7, sy, s8, s9, s10]
 
 for i, ws in enumerate(W):
     ws.sheet_view.showGridLines = False; ws.page_setup.orientation = 'landscape'; ws.page_setup.paperSize = 9; ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 0; ws.sheet_properties.pageSetUpPr.fitToPage = True
@@ -328,9 +348,9 @@ for i, ws in enumerate(W):
     p = ws.protection
     if ws is not s9: p.sheet = True; p.formatColumns = False; p.formatRows = False; p.formatCells = False; p.autoFilter = False; p.sort = False
     ws.sheet_properties.tabColor = {0: '7FB0DF', 8: '9AA7B5', 9: '1D7A46'}.get(i, '1F3A5F')
-for ws in (s6, s7, s10): cell(ws, 'D1', f'=IF({q(1)}B5="","",{q(1)}B5)', bold=True, color='1F3A5F')
-for ws in (s6, s7): ws.print_area = f'A1:F{F1}'
-s5.print_area = f'A1:R{E1}'; s4.print_area = f'A1:S{F1}'; s3.print_area = f'A1:I{F1}'; s2.print_area = f'A1:E{F1}'; s8.print_area = f'A1:B{F1} Q1:T{F1}'; s9.print_area = f'A1:L{DL}'; s10.print_area = f'A1:L{F1}'
+for ws in (st1, st2, s6, s7, sy, s10): cell(ws, 'D1', f'=IF({q(1)}B5="","",{q(1)}B5)', bold=True, color='1F3A5F')
+for ws in (st1, st2, s6, s7): ws.print_area = f'A1:F{F1}'
+s5.print_area = f'A1:R{E1}'; s4.print_area = f'A1:S{F1}'; s3.print_area = f'A1:I{F1}'; s2.print_area = f'A1:E{F1}'; s8.print_area = f'A1:B{F1} Q1:T{F1}'; s9.print_area = f'A1:L{DL}'; s10.print_area = f'A1:N{F1}'
 wb.calculation.fullCalcOnLoad = True
 wb.save(OUT); mx = max(((len(c.value), ws.title, c.coordinate) for ws in W for row in ws.iter_rows() for c in row if isinstance(c.value, str) and c.value.startswith('=')))
 assert mx[0] < 8000, mx

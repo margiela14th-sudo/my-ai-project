@@ -61,7 +61,8 @@ for n in (30, 35, 40, 45):
     ok('詩を音読' in v(six, 'C9') and '詩を音読' not in v(six, 'C8'), '同姓同名の区別'); ok('同姓同名' in v(s['②'], 'E8'), '同姓同名の表示')
     ok('地図' not in v(six, 'C10') and '地図を読んだ' in v(sev, 'C10'), '学期の選択 ' + v(sev, 'C10')); ok('文末' in v(s['⑤'], 'P8'), '名詞止め')
     ok(all('過去の所見' not in v(x, f'C{r}') for x in (six, sev) for r in range(6, 6 + n)), '③の自動使用なし')
-    ok([s['⑩'][f'{c}6'].value for c in 'IJK'] == [1, n - 3, 2], '⑩ ' + str([s['⑩'][f'{c}6'].value for c in 'IJK']))
+    ok([s['⑩'][f'{c}8'].value for c in 'KLM'] == [1, n - 3, 2], '⑩ ' + str([s['⑩'][f'{c}8'].value for c in 'KLM']))
+    ok('地図を読みました' in v(s['1'], 'C10') and v(s['1'], 'C9') == '' and v(s['1'], 'E9') == '' and v(s['2'], 'C10') == '', '1学期の所見 ' + v(s['1'], 'C10')); y = s['年']; ok(v(y, 'C6') == '1学期の過去の所見です。' and v(y, 'C10') == v(s['1'], 'C10') and v(y, 'E11') == v(six, 'C11') and v(y, 'F11') == v(sev, 'C11'), '年間一覧')
     if n == 40: ok('敬体でない' in v(six, 'E11'), '名詞止めの判定'); ok('⑤の文末' in v(sev, 'E11'), '要録の名詞止め'); print('例 ⑥:', six['C11'].value, '\n例 ⑦:', sev['C11'].value)
 # 学期の反映モード（通知表3種・要録3種）
 for cm, rm, cw, rw in (('3学期中心', '3学期を中心', '三年', '三年'), ('3学期中心＋年間の成長', '重要事項のみ', '三年長', '一'), ('年間総括型', '1・2・3学期を統合', '一二三年長', '一二三年長')):
@@ -73,11 +74,11 @@ for cm, rm, cw, rw in (('3学期中心', '3学期を中心', '三年', '三年')
     s = calc(f, 'mode' + cm[-1]); a, b = v(s['⑥'], 'C6'), v(s['⑦'], 'C6')
     for x in '一二三年':
         ok((f'資料{x}' in a) == (x in cw), f'{cm} {x} {a}'); ok((f'資料{x}' in b) == (x in rw), f'{rm} {x} {b}')
-    ok(('長い文' in a) == ('長' in cw), f'{cm} 成長 {a}'); ok(rm != '重要事項のみ' or '長い文' not in b, rm)
+    ok(all((f'資料{x}' in v(s[k], 'C6')) == (x == z) for k, z in (('1', '一'), ('2', '二')) for x in '一二三年'), '学期の所見'); ok(('長い文' in a) == ('長' in cw), f'{cm} 成長 {a}'); ok(rm != '重要事項のみ' or '長い文' not in b, rm)
 # 3) ファイル構造：マクロ・外部参照・新しい関数がない
 import zipfile, re
 z = zipfile.ZipFile(X); nm = z.namelist(); allx = ''.join(z.read(x).decode('utf8') for x in nm if x.endswith('.xml') or x.endswith('.rels'))
 ok(not any('vba' in x.lower() or 'externalLink' in x or 'connections' in x for x in nm), 'マクロ・外部参照'); ok('TargetMode="External"' not in allx, '外部リンク')
 fs = set(re.findall(r'([A-Z][A-Z0-9.]+)\(', ' '.join(re.findall(r'<f>(.*?)</f>', allx)))); print('使用関数:', '、'.join(sorted(fs)))
-ok(not fs & {'XLOOKUP', 'FILTER', 'TEXTJOIN', 'CONCAT', 'IFS', 'SWITCH', 'UNIQUE', 'SORT', 'LET', 'WEBSERVICE', 'INDIRECT'}, '新しい関数'); ok(len([x for x in nm if x.startswith('xl/worksheets/sheet')]) == 10, '10シート')
+ok(not fs & {'XLOOKUP', 'FILTER', 'TEXTJOIN', 'CONCAT', 'IFS', 'SWITCH', 'UNIQUE', 'SORT', 'LET', 'WEBSERVICE', 'INDIRECT'}, '新しい関数'); ok(len([x for x in nm if x.startswith('xl/worksheets/sheet')]) == 13, '13シート')
 shutil.rmtree(T); print(f'{total-fail}/{total} 合格'); sys.exit(bool(fail))

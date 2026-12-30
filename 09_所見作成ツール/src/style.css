@@ -61,3 +61,6 @@ header button{color:var(--navy)}.simple header [data-a=detail]{background:none;b
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:18px}.names button{display:flex;justify-content:space-between;gap:8px;min-height:50px;text-align:left;align-items:center}.names i{font-style:normal;font-size:14px;color:var(--sub);white-space:nowrap}.names i.ok{color:var(--ok)}
 @media(max-width:820px){.simple main{padding:16px 14px 40px}.wz h2{font-size:22px}.ch{grid-template-columns:1fr 1fr;gap:8px}.ch button{font-size:16px;padding:8px 11px}.foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-bottom:0}.simple header{flex-wrap:nowrap}.simple header h1{flex:1 1 auto;font-size:15px}.simple #save{font-size:12px}}
 @media(max-width:480px){.simple #clsw{display:none}}
+.wz h3{margin:22px 0 0;font-size:17px}.steps.two{grid-template-columns:1fr 1fr}.ch.one{grid-template-columns:1fr}.ch.one button{font-size:16px;line-height:1.7}.wz details{margin-top:14px}.wz details p{margin:2px 0 10px}
+@media print{#print td:nth-child(2){white-space:nowrap}}
+.simple .foot.free{position:static}

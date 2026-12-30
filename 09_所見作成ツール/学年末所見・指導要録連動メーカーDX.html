@@ -64,6 +64,9 @@ header button{color:var(--navy)}.simple header [data-a=detail]{background:none;b
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:18px}.names button{display:flex;justify-content:space-between;gap:8px;min-height:50px;text-align:left;align-items:center}.names i{font-style:normal;font-size:14px;color:var(--sub);white-space:nowrap}.names i.ok{color:var(--ok)}
 @media(max-width:820px){.simple main{padding:16px 14px 40px}.wz h2{font-size:22px}.ch{grid-template-columns:1fr 1fr;gap:8px}.ch button{font-size:16px;padding:8px 11px}.foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-bottom:0}.simple header{flex-wrap:nowrap}.simple header h1{flex:1 1 auto;font-size:15px}.simple #save{font-size:12px}}
 @media(max-width:480px){.simple #clsw{display:none}}
+.wz h3{margin:22px 0 0;font-size:17px}.steps.two{grid-template-columns:1fr 1fr}.ch.one{grid-template-columns:1fr}.ch.one button{font-size:16px;line-height:1.7}.wz details{margin-top:14px}.wz details p{margin:2px 0 10px}
+@media print{#print td:nth-child(2){white-space:nowrap}}
+.simple .foot.free{position:static}
 </style></head><body>
 <header><h1>学年末所見・指導要録連動メーカーDX</h1><label id="clsw">学級 <select id="cls"></select></label><span id="save" role="status"></span><button class="s" data-a="detail">くわしい画面</button><button class="s" data-v="home">かんたん画面へ</button></header>
 <div id="banner" role="alert"></div>
@@ -98,8 +101,9 @@ function defaultClass(o) {
   }, o || {});
 }
 const newOut = () => ({ text: '', status: '未作成', edited: false, src: [], hash: '', prev: null });
-const OUTS = ['card', 'rec', 'moralC', 'moralR', 'sogoC', 'sogoR'];
-const OUT_LABEL = { card: '通知表所見', rec: '指導要録 総合所見', moralC: '道徳所見（通知表）', moralR: '道徳所見（要録）', sogoC: '総合的な学習（通知表）', sogoR: '総合的な学習（要録）' };
+const TERM_OUT = { t1: '1学期', t2: '2学期' };
+const OUTS = ['t1', 't2', 'card', 'rec', 'moralC', 'moralR', 'sogoC', 'sogoR'];
+const OUT_LABEL = { t1: '1学期の所見', t2: '2学期の所見', card: '学年末の所見（通知表）', rec: '指導要録 総合所見', moralC: '道徳所見（通知表）', moralR: '道徳所見（要録）', sogoC: '総合的な学習（通知表）', sogoR: '総合的な学習（要録）' };
 const isRecOut = k => k === 'rec' || k === 'moralR' || k === 'sogoR';
 function newStudent(no, name, kana) {
   const out = {}; for (const k of OUTS) out[k] = newOut();
@@ -245,7 +249,7 @@ function Engine(dict) {
   function recModeOk(mode, r) { return mode === 1 ? (r.term === '3学期' || r.term === '年間') : mode === 3 ? !!r.star : true; }
 
   // 児童生徒1人の材料をすべて集める
-  function collect(stu, cls, target, only, v) {
+  function collect(stu, cls, target, only, v, term) {
     const env = { school: cls.school, v, separate: !!only }, units = [], issues = [];
     const mode = target === 'card' ? cls.set.cardMode : cls.set.recMode;
     const add = (r, label, extra) => {
@@ -260,13 +264,14 @@ function Engine(dict) {
       if (only) { if (r.cat === only) add(r, label); continue; }
       if (r.cat === 'moral') continue;
       if (!r[target]) continue;
+      if (term) { if (r.term === term && r.cat !== 'growth') add(r, label, r.cat === 'behav' && !r.ep ? { maru: true } : {}); continue; }
       if (!(target === 'card' ? modeOk(mode, r) : recModeOk(mode, r))) continue;
-      add(r, label);
+      add(r, label, r.cat === 'behav' && !r.ep ? { maru: true } : {});
     }
     if (!only) for (const e of behavItems()) {
       const b = stu.behav[e.kw]; if (!b || !b.on || b[target] === false) continue;
       const r = { id: 'b:' + e.kw, cat: 'behav', term: b.term || '年間', kws: [e.kw], ep: b.ep || '', star: !!b.star };
-      if (!(target === 'card' ? modeOk(mode, r) : recModeOk(mode, r))) continue;
+      if (term ? r.term !== term : !(target === 'card' ? modeOk(mode, r) : recModeOk(mode, r))) continue;
       if (!b.ep && !cls.set.maruOnly) continue;
       if (!b.ep && !e.c.length) { issues.push({ id: r.id, label: e.kw, msg: '文例が未登録のため、具体的な場面の入力が必要' }); continue; }
       add(r, `行動の記録○：${e.kw}`, b.ep ? {} : { maru: true });
@@ -327,7 +332,7 @@ function Engine(dict) {
   // 所見を1案つくる。outKey: card/rec/moralC/... v: 案の番号(0,1,2)
   function generate(stu, cls, outKey, v = 0) {
     const target = isRecOut(outKey) ? 'rec' : 'card', only = outKey.startsWith('moral') ? 'moral' : outKey.startsWith('sogo') ? 'sogo' : null;
-    const set = cls.set, limit0 = +(only ? set[only + 'Limit'] : set[target + 'Limit']) || 9999, { units, issues } = collect(stu, cls, target, only, v);
+    const set = cls.set, limit0 = +(only ? set[only + 'Limit'] : set[target + 'Limit']) || 9999, { units, issues } = collect(stu, cls, target, only, v, TERM_OUT[outKey]);
     // 案3は短めの案
     const limit = v === 2 ? Math.min(Math.floor(limit0 * 0.7), units.length > 1 ? Math.floor(generate(stu, cls, outKey, 0).n * 0.8) : limit0) : limit0;
     const seed = parseInt(z2h(stu.no), 10) || 0, order = target === 'card' ? CARD_ORDER : REC_ORDER;
@@ -349,16 +354,18 @@ function Engine(dict) {
     if (text && target === 'card' && !only && set.closer && count(text + set.closer) <= limit) text += set.closer;
     return { text, items: r.items, src: [...new Set(chosen.map(c => c.rid))], used: chosen.map(c => c.label), dropped: dropped.map(c => c.label), dup: dup.map(c => c.label), maru: chosen.filter(c => c.maru).map(c => c.label), over, issues, n: count(text), limit: limit0 };
   }
-  const hash = (stu, cls) => { const s = JSON.stringify([stu.recs.filter(recFilled).map(r => [r.cat, r.term, r.kws, r.name, r.theme, r.role, r.ep, r.result, r.date, !!r.card, !!r.rec, !!r.star, !!r.ok]), Object.keys(stu.behav).filter(k => stu.behav[k].on).sort().map(k => { const b = stu.behav[k]; return [k, b.ep || '', b.term || '年間', b.card !== false, b.rec !== false, !!b.star]; })]); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  // 文章の種類ごとに、使う記録だけで変更を見分ける
+  const usedBy = (key, cls, r) => TERM_OUT[key] ? r.term === TERM_OUT[key] && r.card !== false : key.startsWith('moral') ? r.cat === 'moral' : key.startsWith('sogo') ? r.cat === 'sogo' : r.cat !== 'moral' && (key === 'rec' ? r.rec !== false : r.card !== false && modeOk(cls.set.cardMode, r));
+  const hash = (stu, cls, key) => { const both = /^(moral|sogo)/.test(key), s = JSON.stringify([stu.recs.filter(r => recFilled(r) && usedBy(key, cls, r)).map(r => [r.cat, r.term, r.kws, r.name, r.theme, r.role, r.ep, r.result, r.date, both && !!r.card, both && !!r.rec, !!r.star, !!r.ok]), Object.keys(stu.behav).filter(k => stu.behav[k].on && usedBy(key, cls, { cat: 'behav', term: '年間', ...stu.behav[k] })).sort().map(k => { const b = stu.behav[k]; return [k, b.ep || '', b.term || '年間', !!b.star]; })]); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return 'b' + '-' + h.toString(36); };
 
   /* ---------- 確認・校正 ---------- */
   const ROLES = ['副委員長', '委員長', '副部長', '部長', '学級委員', '副班長', '班長', '副会長', '生徒会長', '児童会長', '会長', '書記', '会計', 'キャプテン', 'リーダー', '実行委員', '指揮者', '伴奏者', '司会'];
   const GROWTH = /(成長し|向上し|上達し|伸び(まし|た|て)|高まり|深まり|ようになり|ようになっ)/;
   const NUM = /([0-9]+|[一二三四五六七八九十]+|準)(級|位|段|等賞|冠)/g;
-  function facts(stu) {
+  function facts(stu, key) {
     const p = []; stu.recs.forEach(r => { if (recFilled(r)) p.push(C[r.cat], r.name, r.theme, r.role, r.ep, r.result, r.date, ...(r.kws || [])); });
     Object.entries(stu.behav).forEach(([k, b]) => { if (b && b.on) p.push(k, b.ep); });
-    return norm(p.join('｜') + '｜' + Object.values(stu.terms).join('｜'));
+    return norm(p.join('｜') + '｜' + Object.keys(stu.terms).filter(t => t !== TERM_OUT[key] || !stu.recs.some(r => recFilled(r) && r.term === t)).map(t => stu.terms[t]).join('｜'));
   }
   const surname = n => { const m = String(n).trim().split(/[\s　]+/); return m.length > 1 ? m[0] : ''; };
   function check(stu, cls, outKey, roster) {
@@ -396,7 +403,7 @@ function Engine(dict) {
     if (!/[。」】]$/.test(t.trim())) add('warn', '句読点', '文章の最後に「。」がありません。');
     ss.forEach((s, i) => { if (count(s) > 85) add('warn', '句読点', `${i + 1}文目が${count(s)}字と長くなっています。`); else if (count(s) > 45 && !s.includes('、')) add('warn', '句読点', `${i + 1}文目に読点がありません。`); });
     // 記録のない事実
-    const F = facts(stu), miss = new Set();
+    const F = facts(stu, outKey), miss = new Set();
     for (const m of t.matchAll(/「([^」]+)」/g)) if (!F.includes(norm(m[1]))) miss.add(m[1]);
     for (const m of nt.matchAll(NUM)) if (!F.includes(m[0])) miss.add(m[0]);
     let nt2 = nt; ROLES.forEach(r => { if (nt2.includes(r)) { if (!F.includes(r)) miss.add(r); nt2 = nt2.split(r).join('□'); } });
@@ -406,11 +413,13 @@ function Engine(dict) {
     if (miss.size) add('err', '記録のない事実', `入力した記録に見当たらない語があります：${[...miss].map(x => '「' + x + '」').join('')}`);
     const growthRec = stu.recs.some(r => r.cat === 'growth' && r.theme && r.ep);
     if (GROWTH.test(t) && !growthRec) add('warn', '変化の根拠', '「成長した」「～ようになった」などの表現があります。「年間の成長」に以前の姿と現在の姿を記録すると、根拠を残せます。');
-    if (o.hash && o.hash !== hash(stu, cls)) add('warn', '記録の変更', '文章を作成した後に、記録が変更されています。');
+    if (o.hash && /^b-/.test(o.hash) && o.hash !== hash(stu, cls, outKey)) add('warn', '記録の変更', '文章を作成した後に、記録が変更されています。');
     if (o.src && o.src.some(id => id.startsWith('b:') && !(stu.behav[id.slice(2)] || {}).on)) add('err', '行動の記録', '○を外した項目が文章に使われています。');
     if (o.src && o.src.some(id => id.startsWith('b:') && !(stu.behav[id.slice(2)] || {}).ep)) add('info', '○のみの項目', '具体的な場面の入力がない「○」の項目を使っています。実際の姿と合うか確かめてください。');
+    // 前の学期と同じ文になっていないか
+    if (['t2', 'card'].includes(outKey)) for (const [k, tm] of Object.entries(TERM_OUT)) if (k !== outKey) { const b = stu.out[k].text || stu.terms[tm]; if (b && dice(b, t) >= 0.8) add('warn', '前の学期との重複', `${tm}の所見とよく似ています。`); }
     // 通知表と要録の矛盾
-    const pair = { card: 'rec', rec: 'card', moralC: 'moralR', moralR: 'moralC', sogoC: 'sogoR', sogoR: 'sogoC' }[outKey], q = norm(stu.out[pair].text);
+    const pair = { card: 'rec', rec: 'card', moralC: 'moralR', moralR: 'moralC', sogoC: 'sogoR', sogoR: 'sogoC' }[outKey], q = pair ? norm(stu.out[pair].text) : '';
     if (q) {
       const A = [...nt.matchAll(NUM)], B = [...q.matchAll(NUM)];
       A.forEach(a => { if (B.length && !q.includes(a[0])) { const b = B.find(x => x[2] === a[2] && !nt.includes(x[0])); if (b) add('err', '通知表と要録の矛盾', `この文章は「${a[0]}」、もう一方は「${b[0]}」です。`); } });
@@ -478,7 +487,7 @@ const exportTerm = cls => [CSV.term, ...cls.students.map(s => { const g = s.recs
 function exportMatrix(cls, eng) {
   const B = eng.behavItems().map(e => e.kw);
   return [[...CSV.matrix, ...B], ...cls.students.map(s => {
-    const k = s.recs.filter(r => r.cat === 'study' && r.kws.length && !r.ep), p = s.recs.find(r => r.cat === 'person' && r.kws.length && !r.ep), t = s.recs.find(r => r.cat === 'tokkatsu' && r.kws.length && !r.ep);
+    const now = s.recs.filter(r => !['1学期', '2学期'].includes(r.term)), k = now.filter(r => r.cat === 'study' && r.kws.length && !r.ep), p = now.find(r => r.cat === 'person' && r.kws.length && !r.ep), t = now.find(r => r.cat === 'tokkatsu' && r.kws.length && !r.ep);
     return [s.no, s.name, k[0] ? k[0].name : '', k[0] ? k[0].kws[0] : '', k[1] ? k[1].name : '', k[1] ? k[1].kws[0] : '', p ? p.kws[0] : '', t ? t.kws[0] : '', t ? t.role : '', ...B.map(b => (s.behav[b] || {}).on ? '○' : '')];
   })];
 }
@@ -505,7 +514,7 @@ function importTable(cls, text, eng) {
     if (rep.kind.startsWith('記録')) {
       const cat = NAME2CAT[g(r, '分類')]; if (!cat) { rep.skipped.push(`${hi + i + 2}行目：分類「${g(r, '分類')}」が不明です。`); return; }
       const term = TERMS.includes(g(r, '学期')) ? g(r, '学期') : '3学期';
-      if (cat === 'behav') { const k = g(r, 'キーワード'); if (!eng.behavItems().some(e => e.kw === k)) { rep.skipped.push(`${hi + i + 2}行目：行動の記録「${k}」が不明です。`); return; } s.behav[k] = Object.assign(s.behav[k] || {}, { on: true, ep: g(r, '具体的エピソード'), term, card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')) }); rep.added++; return; }
+      if (cat === 'behav') { const k = g(r, 'キーワード'); if (!eng.behavItems().some(e => e.kw === k)) { rep.skipped.push(`${hi + i + 2}行目：行動の記録「${k}」が不明です。`); return; } if (term === '1学期' || term === '2学期') { push(s, mk('behav', term, { kws: [k], ep: g(r, '具体的エピソード'), card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')) })); return; } s.behav[k] = Object.assign(s.behav[k] || {}, { on: true, ep: g(r, '具体的エピソード'), term, card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')) }); rep.added++; return; }
       push(s, mk(cat, term, { kws: valid(cat, g(r, 'キーワード')), name: g(r, '教科・活動名'), theme: g(r, '単元・テーマ'), role: g(r, '役割'), ep: g(r, '具体的エピソード'), result: g(r, '結果'), date: g(r, '日付'), card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')), ok: yes(g(r, '確認済')) }));
     } else if (rep.kind.startsWith('学期')) {
       ['1学期', '2学期', '3学期'].forEach(t => { const v = g(r, t + 'の所見・記録'); if (v && v !== s.terms[t]) { if (s.terms[t]) s.terms[t] += '\n' + v; else s.terms[t] = v; rep.added++; } });
@@ -563,7 +572,7 @@ function xlsx(sheets) {
   return zip(f);
 }
 
-const api = { TERMS, C, CATS, NAME2CAT, REC_CLASS, OUTS, OUT_LABEL, HAIRYO, SUBJECTS, CSV, isRecOut, defaultClass, newStudent, newRec, newOut, recFilled, Engine, count, norm, z2h, splitS, uid, toCSV, parseTable, parseRoster, exportRec, exportTerm, exportMatrix, exportMoral, importTable, xlsx };
+const api = { TERM_OUT, TERMS, C, CATS, NAME2CAT, REC_CLASS, OUTS, OUT_LABEL, HAIRYO, SUBJECTS, CSV, isRecOut, defaultClass, newStudent, newRec, newOut, recFilled, Engine, count, norm, z2h, splitS, uid, toCSV, parseTable, parseRoster, exportRec, exportTerm, exportMatrix, exportMoral, importTable, xlsx };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : this);
 </script><script>/* 画面。データは端末内（localStorage）だけに保存する。 */
@@ -686,7 +695,7 @@ const HINT = {
 };
 function vCat(c, s) {
   const k = ui.cat;
-  if (k === 'behav') return `<p class="n">○を付けた項目を文章の候補にします。具体的な場面を書くと、その内容を優先して使います。○のない項目について、否定的な文は作りません。</p>${E.behavItems().map(e => { const b = s.behav[e.kw] || {}; return `<div class="beh"><button data-a="maru" data-k="${h(e.kw)}" aria-pressed="${!!b.on}">${b.on ? '○' : '　'} ${h(e.kw)}</button><div${b.on ? '' : ' hidden'}><input type="text" data-b="${h(e.kw)}" value="${h(b.ep)}" placeholder="具体的な場面（任意）　例：清掃の時間に、棚の裏まで拭いた" aria-label="${h(e.kw)}の具体的な場面"><div class="row n"><select data-bt="${h(e.kw)}" style="width:auto;min-height:32px;padding:2px 6px" aria-label="時期">${opt(K.TERMS, b.term || '年間')}</select>${chk('bk', e.kw, 'card', b.card !== false, '通知表')}${chk('bk', e.kw, 'rec', b.rec !== false, '指導要録')}${chk('bk', e.kw, 'star', b.star, '重要')}</div></div></div>`; }).join('')}`;
+  if (k === 'behav') return `${s.recs.filter(r => r.cat === 'behav').map(r => `<div class="sent" data-rec="${h(r.id)}"><span>${r.term}：○ ${h(r.kws.join('・'))}${r.ep ? '（' + h(r.ep) + '）' : ''}</span><span data-pv hidden></span><button class="s d" data-a="delrec">削除</button></div>`).join('')}<p class="n">○を付けた項目を文章の候補にします。具体的な場面を書くと、その内容を優先して使います。○のない項目について、否定的な文は作りません。</p>${E.behavItems().map(e => { const b = s.behav[e.kw] || {}; return `<div class="beh"><button data-a="maru" data-k="${h(e.kw)}" aria-pressed="${!!b.on}">${b.on ? '○' : '　'} ${h(e.kw)}</button><div${b.on ? '' : ' hidden'}><input type="text" data-b="${h(e.kw)}" value="${h(b.ep)}" placeholder="具体的な場面（任意）　例：清掃の時間に、棚の裏まで拭いた" aria-label="${h(e.kw)}の具体的な場面"><div class="row n"><select data-bt="${h(e.kw)}" style="width:auto;min-height:32px;padding:2px 6px" aria-label="時期">${opt(K.TERMS, b.term || '年間')}</select>${chk('bk', e.kw, 'card', b.card !== false, '通知表')}${chk('bk', e.kw, 'rec', b.rec !== false, '指導要録')}${chk('bk', e.kw, 'star', b.star, '重要')}</div></div></div>`; }).join('')}`;
   let L = s.recs.filter(r => r.cat === k); if (!L.length) { const r = K.newRec(k, ['award', 'club', 'tokkatsu', 'result', 'sogo', 'moral', 'career', 'sped'].includes(k) ? '年間' : '3学期'); s.recs.push(r); L = [r]; }
   const low = k === 'sogo' && c.school === '小' && c.grade < 3 ? '<p class="n warn">総合的な学習の時間は、小学校では第3学年からです。</p>' : '';
   return `<p class="n">${HINT[k]}</p>${low}${L.map(r => vRec(c, r)).join('')}<button data-a="addrec">${h(lab(k))}の記録を追加</button>`;
@@ -734,7 +743,7 @@ function cond(c) {
   <p class="row"><label><input type="checkbox" data-setc="recHead"${s.recHead ? ' checked' : ''}> 箇条書きに分類の見出しを付ける</label><label><input type="checkbox" data-setc="maruOnly"${s.maruOnly ? ' checked' : ''}> 具体的な場面のない○も文案に使う</label></p>
   <p class="n">「3学期」と「年間」の記録が、3学期中心の対象です。2学期までの記録は、年間総括型と要録の統合で使います。</p>`;
 }
-const vOuts = (c, s) => `<details class="box"${ui.cond ? ' open' : ''} data-d="cond"><summary>作成の条件（対象の学期・字数・形式）</summary>${cond(c)}</details>${vOut(c, s, 'card')}${vOut(c, s, 'rec')}<details${ui.sub ? ' open' : ''} data-d="sub"><summary>道徳・総合的な学習の時間</summary>${['moralC', 'moralR', 'sogoC', 'sogoR'].map(k => vOut(c, s, k)).join('')}</details>`;
+const vOuts = (c, s) => `<details class="box"${ui.cond ? ' open' : ''} data-d="cond"><summary>作成の条件（対象の学期・字数・形式）</summary>${cond(c)}</details><details${ui.trm ? ' open' : ''} data-d="trm"><summary>1学期・2学期の所見</summary>${vOut(c, s, 't1')}${vOut(c, s, 't2')}</details>${vOut(c, s, 'card')}${vOut(c, s, 'rec')}<details${ui.sub ? ' open' : ''} data-d="sub"><summary>道徳・総合的な学習の時間</summary>${['moralC', 'moralR', 'sogoC', 'sogoR'].map(k => vOut(c, s, k)).join('')}</details>`;
 
 function vAll(c) {
   const k = ui.list, L = c.students.filter(s => !ui.filter || s.out[k].status === ui.filter), ct = { 未作成: 0, 下書き: 0, 確認済み: 0 }; c.students.forEach(s => ct[s.out[k].status]++);
@@ -775,7 +784,7 @@ function refresh() { // 入力欄を作り直さずに、右側だけ更新す�
 }
 const reOuts = () => { if (!$('#outs')) return; $('#outs').innerHTML = vOuts(cls(), stu()); $('#slist').innerHTML = sList(cls(), stu()); };
 const reCat = () => { const y = scrollY; $('#cat').innerHTML = vCat(cls(), stu()); reOuts(); document.querySelectorAll('.tabs [data-a=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === ui.cat)); scrollTo(0, y); };
-function setOut(c, s, k, v) { const g = E.generate(s, c, k, v); if (!g.text) return false; const o = s.out[k]; if (o.text && o.text !== g.text) o.prev = o.text; Object.assign(o, { text: g.text, status: '下書き', edited: false, src: g.src, hash: E.hash(s, c) }); return true; }
+function setOut(c, s, k, v) { const g = E.generate(s, c, k, v); if (!g.text) return false; const o = s.out[k]; if (o.text && o.text !== g.text) o.prev = o.text; Object.assign(o, { text: g.text, status: '下書き', edited: false, src: g.src, hash: E.hash(s, c, k) }); return true; }
 function dl(name, data, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 function copy(t) { const done = () => toast('コピーしました'); const old = () => { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); const ok = document.execCommand('copy'); x.remove(); ok ? done() : toast('コピーできませんでした。文章を選択してコピーしてください。'); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, old); else old(); }
 const cell = v => /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
@@ -783,12 +792,14 @@ function file(accept, cb) { const i = document.createElement('input'); i.type = 
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
 function take(text) { const c = cls(), r = K.importTable(c, text, E); save(); draw(); alert((r.kind === 'error' ? '取り込めませんでした。' : `${r.kind}として取り込みました：${r.added}件`) + (r.dup ? `\n同じ内容のため省いた記録：${r.dup}件` : '') + (r.skipped.length ? '\n\n取り込まなかった行：\n' + r.skipped.slice(0, 15).join('\n') + (r.skipped.length > 15 ? `\nほか${r.skipped.length - 15}件` : '') : '')); }
 const editDict = f => { if (!S.dict) S.dict = clone(BASE.entries); f(S.dict); rebuild(); save(); };
+const YK = ['t1', 't2', 'card', 'rec'], yText = (s, k) => s.out[k].text || (K.TERM_OUT[k] ? s.terms[K.TERM_OUT[k]] : ''), yearRows = c => [['出席番号', '氏名', '1学期の所見', '2学期の所見', '学年末の所見', '指導要録'], ...c.students.map(s => [s.no, s.name, ...YK.map(k => yText(s, k))])];
+function printYear() { const c = cls(), R = yearRows(c); $('#print').innerHTML = `<h2>${h(c.year)} ${h(c.name)}　年間一覧</h2><table><thead><tr>${R[0].map(x => `<th>${h(x)}</th>`).join('')}</tr></thead><tbody>${R.slice(1).map(r => `<tr>${r.map((x, i) => `<td class="${i > 1 ? 'pre' : ''}">${h(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; window.print(); }
 function printList() { const c = cls(), k = ui.list; $('#print').innerHTML = `<h2>${h(c.year)} ${h(c.name)}　${h(outLab(k))}一覧</h2><table><thead><tr><th>番号</th><th>氏名</th><th>所見</th><th>字数</th><th>状態</th></tr></thead><tbody>${c.students.map(s => `<tr><td>${h(s.no)}</td><td>${h(s.name)}</td><td class="pre">${h(s.out[k].text)}</td><td>${K.count(s.out[k].text)}</td><td>${s.out[k].status}</td></tr>`).join('')}</tbody></table>`; window.print(); }
 function printPersonal() { const c = cls(); $('#print').innerHTML = c.students.map(s => `<div class="pg"><h2>${h(c.year)} ${h(c.name)}　${h(s.no)}番　${h(s.name)}</h2><table><tbody>${K.OUTS.filter(k => s.out[k].text).map(k => `<tr><th>${h(outLab(k))}</th><td class="pre">${h(s.out[k].text)}（${K.count(s.out[k].text)}字・${s.out[k].status}）</td></tr>`).join('')}<tr><th>行動の記録</th><td>${h(E.behavItems().filter(e => (s.behav[e.kw] || {}).on).map(e => '○' + e.kw + (s.behav[e.kw].ep ? '（' + s.behav[e.kw].ep + '）' : '')).join('、'))}</td></tr>${s.recs.filter(K.recFilled).map(r => `<tr><th>${h(lab(r.cat))}<br>${r.term}</th><td>${h([r.kws.join('・'), r.name, r.theme, r.role, r.ep, r.result, r.date].filter(Boolean).join('／'))}</td></tr>`).join('')}${['1学期', '2学期', '3学期'].filter(t => s.terms[t]).map(t => `<tr><th>${t}の所見</th><td class="pre">${h(s.terms[t])}</td></tr>`).join('')}</tbody></table></div>`).join(''); window.print(); }
 
 const A = {
   guide() { S.guide = false; draw(); },
-  demo() { const c = demo(); S.classes.push(c); S.cur = c.id; S.stu = c.students[0].id; S.guide = false; const e = S.classes.find(x => x !== c && !x.students.length); if (e && S.classes.length === 2) S.classes = [c]; goW('home'); toast('架空の学級を開きました'); },
+  demo() { const c = demo(); S.classes.push(c); S.cur = c.id; S.stu = c.students[0].id; S.guide = false; const e = S.classes.find(x => x !== c && !x.students.length); if (e && S.classes.length === 2) S.classes = [c]; goW('home'); },
   addcls() { const n = prompt('学級名', '新しい学級'); if (!n) return; const o = cls(), c = K.defaultClass({ name: n, school: o.school, grade: o.grade, year: o.year, set: clone(o.set) }); S.classes.push(c); S.cur = c.id; S.stu = ''; ui.view = 'roster'; draw(); },
   delcls() { const c = cls(); if (!confirm(`「${c.name}」と${c.students.length}人分の記録・所見をすべて削除します。元に戻せません。削除しますか？`)) return; S.classes = S.classes.filter(x => x !== c); if (!S.classes.length) S.classes.push(K.defaultClass({ name: '1年1組' })); S.cur = S.classes[0].id; S.stu = ''; draw(); },
   roster() {
@@ -815,7 +826,7 @@ const A = {
   both() { const c = cls(), s = stu(); let done = 0, hold = []; ['card', 'rec'].forEach(k => { const o = s.out[k]; if (o.status === '確認済み') return hold.push(outLab(k) + '（確認済み）'); if (o.edited && !confirm(`${outLab(k)}は手直しされています。新しい文案に置き換えますか？\n（「1つ前の文章に戻す」で戻せます）`)) return hold.push(outLab(k) + '（手直しあり）'); if (setOut(c, s, k, 0)) done++; else hold.push(outLab(k) + '（使える記録なし）'); }); if (innerWidth <= 820) { ui.pane = 'out'; draw(); } else reOuts(); toast((done ? `${done}つの所見を作成しました` : '作成しませんでした') + (hold.length ? '\n変更なし：' + hold.join('、') : '')); },
   use(b, r, k) { const s = stu(), o = s.out[k]; if (o.status === '確認済み') return; if (o.edited && !confirm('手直しした文章を、この案に置き換えますか？')) return; setOut(cls(), s, k, +b.dataset.n); reOuts(); },
   undo(b, r, k) { const o = stu().out[k], t = o.text; o.text = o.prev; o.prev = t; o.edited = true; o.status = o.text ? '下書き' : '未作成'; reOuts(); },
-  confirm(b, r, k) { const s = stu(), c = cls(), L = E.check(s, c, k, c.students).filter(x => x.lv === 'err'); if (L.length && !confirm('要修正の項目が残っています。\n' + L.map(x => `・${x.k}：${x.m}`).join('\n') + '\n\n内容を確かめたうえで、確認済みにしますか？')) return; s.out[k].status = '確認済み'; reOuts(); },
+  confirm(b, r, k) { const s = stu(), c = cls(), L = E.check(s, c, k, c.students).filter(x => x.lv === 'err'); if (L.length && !confirm('要修正の項目が残っています。\n' + L.map(x => `・${x.k}：${x.m}`).join('\n') + '\n\n内容を確かめたうえで、確認済みにしますか？')) return; s.out[k].status = '確認済み'; if (K.TERM_OUT[k]) s.terms[K.TERM_OUT[k]] = s.out[k].text; reOuts(); },
   unlock(b, r, k) { stu().out[k].status = '下書き'; reOuts(); },
   copy(b, r, k) { copy(stu().out[k].text); },
   kind(b) { ui.list = b.dataset.k; draw(); },
@@ -823,8 +834,8 @@ const A = {
   cp3() { const k = ui.list; copy(cls().students.map(s => [s.no, s.name, s.out[k].text].map(cell).join('\t')).join('\n')); },
   cp1() { const k = ui.list; copy(cls().students.map(s => cell(s.out[k].text)).join('\n')); },
   csv() { const k = ui.list, c = cls(); dl(`${c.name}_${outLab(k)}_${stamp()}.csv`, K.toCSV([['出席番号', '氏名', '所見'], ...c.students.map(s => [s.no, s.name, s.out[k].text])]), 'text/csv'); },
-  xlsx() { const c = cls(); dl(`${c.name}_所見一覧_${stamp()}.xlsx`, K.xlsx([...K.OUTS.map(k => ({ name: outLab(k).replace(/[\\/?*[\]:]/g, ''), w: [9, 16, 80, 8, 10], rows: [['出席番号', '氏名', '所見', '字数', '状態'], ...c.students.map(s => [s.no, s.name, s.out[k].text, K.count(s.out[k].text), s.out[k].status])] })), { name: '個人別記録', w: [9, 16, 8, 18, 20, 16, 18, 12, 50], rows: K.exportRec(c, E) }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
-  print: printList, printp: printPersonal,
+  xlsx() { const c = cls(); dl(`${c.name}_所見一覧_${stamp()}.xlsx`, K.xlsx([{ name: '年間一覧', w: [9, 16, 45, 45, 45, 45], rows: yearRows(c) }, ...K.OUTS.map(k => ({ name: outLab(k).replace(/[\\/?*[\]:]/g, ''), w: [9, 16, 80, 8, 10], rows: [['出席番号', '氏名', '所見', '字数', '状態'], ...c.students.map(s => [s.no, s.name, s.out[k].text, K.count(s.out[k].text), s.out[k].status])] })), { name: '個人別記録', w: [9, 16, 8, 18, 20, 16, 18, 12, 50], rows: K.exportRec(c, E) }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
+  cpy() { copy(yearRows(cls()).map(r => r.map(x => cell(String(x))).join('\t')).join('\n')); }, prty: printYear, print: printList, printp: printPersonal,
   bk() { dl(`所見DX_バックアップ_${stamp()}.json`, JSON.stringify(S, null, 1), 'application/json'); toast('保存先を確認し、校内の規程に従って保管してください'); },
   rs() { file('.json', t => { let d; try { d = sane(JSON.parse(t)); } catch (e) { return alert('復元できませんでした。このツールのバックアップJSONか確かめてください。現在のデータは変わっていません。'); } if (!confirm(`バックアップには${d.classes.length}学級・${d.classes.reduce((a, c) => a + c.students.length, 0)}人分が入っています。\n現在のデータをすべて置き換えます。よろしいですか？`)) return; S = d; rebuild(); save(true); draw(); toast('復元しました'); }); },
   wipe() { if (!confirm('この端末のブラウザに保存した名簿・記録・所見・文例を、すべて消去します。元に戻せません。続けますか？')) return; if (!confirm('本当に消去しますか？バックアップを保存済みか確かめてください。')) return; try { Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k)); } catch (e) {} S = fresh(); rebuild(); goW('home'); },
@@ -850,7 +861,7 @@ document.addEventListener('toggle', e => { const d = e.target.dataset && e.targe
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset, c = cls();
   if (d.wt) { const s = stu(), p = ui.w.p, r = p === 'ep' ? studyR(s, true) : p === 'actd' ? actR(s) : tagged(s, 'add-' + ui.w.a); r[d.wt] = t.value; if (d.wt === 'ep' && $('#wtext')) { $('#wn').textContent = endNote(t.value); document.querySelectorAll('[data-a=wex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.n === t.value)); } }
-  else if (t.id === 'wfix') { const c2 = cls(), k = ui.w.p === 'fix' ? 'card' : 'rec', o = stu().out[k]; o.text = t.value; o.edited = !!t.value; o.status = t.value.trim() ? '下書き' : '未作成'; $('#wc').textContent = K.count(t.value) + '字'; $('#wchk').innerHTML = wChk(c2, stu(), k); }
+  else if (t.id === 'wfix') { const c2 = cls(), k = ui.w.p === 'fix' ? flow() : 'rec', o = stu().out[k]; o.text = t.value; o.edited = !!t.value; o.status = t.value.trim() ? '下書き' : '未作成'; $('#wc').textContent = K.count(t.value) + '字'; $('#wchk').innerHTML = wChk(c2, stu(), k); }
   else if (d.c && t.tagName === 'INPUT') { c[d.c] = t.value; if (d.c === 'name') $('#cls').selectedOptions[0].textContent = t.value; }
   else if (d.sid) { const s = c.students.find(x => x.id === d.sid); s[d.k] = t.value; }
   else if (d.r) { const r = stu().recs.find(x => x.id === t.closest('[data-rec]').dataset.rec); r[d.r] = t.value; live(); }
@@ -886,10 +897,15 @@ addEventListener('pagehide', () => save(true));
 const EX_STUDY = ['友達に考えを説明した', '自分の考えを発表した', 'ノートに分かりやすくまとめた', '難しい問題に繰り返し取り組んだ', '分からないところを質問した', '友達の意見を聞いて考えを深めた', '資料を詳しく調べた', '作品を工夫して仕上げた'];
 const EX_ACT = ['話合いの進行を担当した', '準備を進んで行った', '仲間に声を掛けた', '毎日の仕事を続けた', '練習に繰り返し取り組んだ', '後片付けまで取り組んだ'];
 const ADD = [['award', '表彰・資格・検定'], ['club', '部活動・校外活動'], ['tokkatsu', '委員会・係・行事'], ['past', '1・2学期の学習'], ['sogo', '総合的な学習の時間'], ['career', '進路・職場体験'], ['care', '効果のあった支援・配慮'], ['growth', '1年間での変化']];
-const wz = () => ui.w, tagged = (s, w, cat, make) => { let r = s.recs.find(x => x.w === w); if (!r && make) { r = s.recs.find(x => !x.w && x.cat === cat && !K.recFilled(x)); if (!r) { r = K.newRec(cat); s.recs.push(r); } Object.assign(r, { w, mix: true, cat, term: cat === 'study' ? '3学期' : '年間' }); } return r; };
-const studyR = (s, make) => tagged(s, 'study' + wz().i, 'study', make), actR = s => s.recs.find(x => x.w === 'act');
-const done = (c, k) => c.students.filter(s => s.out[k].status === '確認済み').length;
-const CARDQ = ['subject', 'kw', 'ep', 'behav', 'act', 'actd', 'pick', 'fix'], RECQ = ['add', 'addd', 'rpick', 'rfix'];
+const wz = () => ui.w, tagged = (s, w, cat, make) => { let r = s.recs.find(x => x.w === w); if (!r && make) { r = s.recs.find(x => !x.w && x.cat === cat && !K.recFilled(x)); if (!r) { r = K.newRec(cat); s.recs.push(r); } Object.assign(r, { w, mix: true, cat, term: isT(flow()) ? FL[flow()] : cat === 'study' ? '3学期' : '年間' }); } return r; };
+// 今つくっている所見：t1＝1学期、t2＝2学期、card＝学年末、rec＝指導要録
+const FL = { t1: '1学期', t2: '2学期', card: '学年末', rec: '指導要録' }, isT = f => f === 't1' || f === 't2';
+const flow = () => (ui.w && FL[ui.w.f] ? ui.w.f : 'card'), pre = () => isT(flow()) ? flow() : '';
+const studyR = (s, make) => tagged(s, pre() + 'study' + wz().i, 'study', make), actR = s => s.recs.find(x => x.w === pre() + 'act');
+const behR = (s, n) => s.recs.find(x => x.w === pre() + 'beh-' + n), behN = s => isT(flow()) ? s.recs.filter(x => (x.w || '').startsWith(pre() + 'beh-')).length : Object.values(s.behav).filter(x => x.on).length;
+const okT = (s, k) => s.out[k].status === '確認済み' || (isT(k) && !s.out[k].text && !!s.terms[FL[k]].trim());
+const done = (c, k) => c.students.filter(s => okT(s, k)).length;
+const CARDQ = ['subject', 'kw', 'ep', 'behav', 'act', 'actd', 'pick', 'fix'], RECQ = ['sel', 'add', 'addd', 'rpick', 'rfix'];
 function pushW() { try { history.pushState({ v: ui.view, w: clone(ui.w), st: S.stu }, ''); } catch (e) {} }
 function goW(v, w) { ui.view = v; ui.w = Object.assign({ i: 0 }, w); pushW(); $('#toast').style.display = 'none'; draw(); scrollTo(0, 0); const t = $('.wz h2'); if (t) t.focus({ preventScroll: true }); }
 const page = (p, o) => goW('wiz', Object.assign({}, ui.w, { p }, o));
@@ -902,7 +918,8 @@ const who = (s, q, n) => `<div class="who"><span>${h(s.no)}番　${h(s.name)}</s
 function vHome(c) {
   if (!c.students.length) return vSetup(c);
   const n = c.students.length, a = done(c, 'card'), r = done(c, 'rec');
-  return wrap(h(c.name), `${n}人の学級です`, `<div class="steps">${big('hcard', '1　通知表の所見をつくる', `${a} / ${n}人 できました`, a < n ? 'data-now' : '')}${big('hrec', '2　指導要録をつくる', a ? `${r} / ${n}人 できました` : '通知表の所見ができてから進みます', (a ? '' : 'disabled') + (a === n && r < n ? ' data-now' : ''))}${big('hout', '3　まとめて取り出す', 'コピー・Excel・印刷', (a ? '' : 'disabled') + (a === n && r === n ? ' data-now' : ''))}</div>`);
+  const t = k => { const d = done(c, k); return big('hterm', `${FL[k]}の所見`, d ? `${d} / ${n}人 入力済み` : '未入力', `data-n="${k}"`); };
+  return wrap(h(c.name), `${n}人の学級です`, `<h3>1・2学期（入力しなくても進めます）</h3><div class="steps two">${t('t1')}${t('t2')}</div><h3>学年末</h3><div class="steps">${big('hcard', '学年末の所見をつくる', `${a} / ${n}人 できました`, a < n ? 'data-now' : '')}${big('hrec', '指導要録をつくる', a ? `${r} / ${n}人 できました` : '学年末の所見ができてから進みます', (a ? '' : 'disabled') + (a === n && r < n ? ' data-now' : ''))}${big('hout', 'まとめて取り出す', '学期ごと・年間一覧をコピー、Excel、印刷', a === n && r === n ? 'data-now' : '')}</div>`);
 }
 function vSetup(c) {
   const p = (ui.w && ui.w.set) || 1;
@@ -912,38 +929,56 @@ function vSetup(c) {
   return wrap('名簿を貼り付けてください', 'Excelの「番号」と「氏名」の列をコピーして、下に貼り付けます。氏名だけでも使えます。', `<textarea id="paste" rows="9" aria-label="名簿" placeholder="1　架空 一郎&#10;2　見本 花子"></textarea>`, foot('s4', true, '登録する'));
 }
 function vPick(c) {
-  const k = ui.w.f === 'rec' ? 'rec' : 'card', L = c.students, nx = L.find(s => s.out[k].status !== '確認済み' && (k === 'card' || s.out.card.status === '確認済み'));
-  return wrap(k === 'rec' ? '指導要録をつくる人を選んでください' : '所見をつくる人を選んでください', '', (nx ? `<div class="steps">${big('wopen', `${h(nx.no)}番　${h(nx.name)}`, 'ここから始める', `data-id="${h(nx.id)}" data-now`)}</div>` : '<p class="ok">全員分できました。</p>')
-    + `<div class="names">${L.map(s => { const lock = k === 'rec' && s.out.card.status !== '確認済み', d = s.out[k].status === '確認済み'; return `<button data-a="wopen" data-id="${h(s.id)}"${lock ? ' disabled' : ''}><span>${h(s.no)}　${h(s.name)}</span><i class="${d ? 'ok' : ''}">${d ? 'できました' : lock ? '所見がまだ' : s.out[k].text ? '途中' : ''}</i></button>`; }).join('')}</div>`, foot('', true));
+  const k = flow(), L = c.students, nx = L.find(s => !okT(s, k) && (k !== 'rec' || s.out.card.status === '確認済み'));
+  return wrap(k === 'rec' ? '指導要録をつくる人を選んでください' : `${FL[k]}の所見：だれから始めますか`, '', (nx ? `<div class="steps">${big('wopen', `${h(nx.no)}番　${h(nx.name)}`, 'ここから始める', `data-id="${h(nx.id)}" data-now`)}</div>` : '<p class="ok">全員分できました。</p>')
+    + `<div class="names">${L.map(s => { const lock = k === 'rec' && s.out.card.status !== '確認済み', d = okT(s, k); return `<button data-a="wopen" data-id="${h(s.id)}"${lock ? ' disabled' : ''}><span>${h(s.no)}　${h(s.name)}</span><i class="${d ? 'ok' : ''}">${d ? 'できました' : lock ? '所見がまだ' : s.out[k].text ? '途中' : ''}</i></button>`; }).join('')}</div>`, foot('', true) + (isT(k) ? '<p class="alt"><button data-a="wpaste">もう書いた所見をまとめて貼り付ける</button></p>' : ''));
 }
+function vPaste() { return wrap(`${FL[flow()]}の所見を貼り付けてください`, 'Excelの「番号・氏名・所見」の3列をコピーして貼り付けます。番号と氏名が名簿と同じ人にだけ入ります。', `<textarea id="wpt" rows="9" aria-label="所見の一覧"></textarea>`, foot('wptake', true, '取り込む')); }
+// 1年間の記録から、要録に入れるものを選ぶ
+function yearItems(c, s) {
+  const L = [], one = (x, b) => { const t = K.defaultClass({ school: c.school, set: Object.assign({}, c.set, { recMode: 2, recLimit: 9999, recStyle: '文章' }) }), q = K.newStudent(s.no, ''); if (x) q.recs = [Object.assign({}, x, { rec: true, w: '' })]; else q.behav = b; return E.generate(q, t, 'rec', 0).text; };
+  s.recs.filter(r => K.recFilled(r) && r.cat !== 'moral' && !/^past/.test(r.w || '')).forEach(r => { const t = one(r); if (t) L.push({ g: ['1学期', '2学期'].includes(r.term) ? r.term : '学年末', id: r.id, t, on: r.rec }); });
+  Object.entries(s.behav).filter(([, b]) => b.on).forEach(([k, b]) => { const t = one(null, { [k]: { ...b, rec: true } }); if (t) L.push({ g: ['1学期', '2学期'].includes(b.term) ? b.term : '学年末', id: 'b:' + k, t, on: b.rec !== false }); });
+  // 貼り付けた所見は、文ごとに選べるようにする（初めは選ばない）。このツールで作った所見は、元の記録が上に出るので除く
+  ['1学期', '2学期'].forEach(g => { if (s.out[g === '1学期' ? 't1' : 't2'].src.length) return; K.splitS(s.terms[g]).forEach((t, i) => L.push({ g, id: `p:${g}:${i}`, t, on: s.recs.some(r => r.w === 'past' && r.term === g && r.ep === t.replace(/。$/, '')) })); });
+  return L;
+}
+const hasYear = (c, s) => yearItems(c, s).some(x => x.g !== '学年末');
+function vSel(c, s) {
+  const L = yearItems(c, s);
+  return wrap('1年間の記録から、要録に入れるものを選んでください', '濃い色のものが入ります。', ['1学期', '2学期', '学年末'].filter(g => L.some(x => x.g === g)).map(g => `<h3>${g}</h3><div class="ch one">${L.filter(x => x.g === g).map(x => `<button data-a="wsel" data-id="${h(x.id)}" aria-pressed="${!!x.on}">${h(x.t)}</button>`).join('')}</div>`).join(''), foot('wselok'));
+}
+const pastBox = (s, k) => { const L = (k === 't2' ? ['t1'] : k === 'card' || k === 'rec' ? ['t1', 't2'] : []).map(x => [FL[x], yText(s, x)]).concat(k === 'rec' ? [['学年末', s.out.card.text]] : []).filter(x => x[1]); return L.length ? `<details><summary>これまでの所見を見る</summary>${L.map(([l, t]) => `<h3>${l}</h3><p>${h(t)}</p>`).join('')}</details>` : ''; };
 const endNote = v => { const t = v.trim(); return t && !E.conv(t).every(c => c.ok) ? '「～した」で終わる文にしてください。' : ''; };
 function vWiz(c) {
   const s = stu(), w = ui.w, p = w.p; if (!s) return vHome(c);
   const q = n => who(s, n, 6);
+  if (p === 'sel') return who(s) + vSel(c, s);
   if (p === 'subject') { const r = studyR(s); return q(1) + wrap(w.i ? 'ほかに、よかった教科は何ですか' : 'よかった教科を1つ選んでください', '', choice(subj(c), 'wsubj', v => !!r && r.name === v), `${foot('', true)}<p class="alt"><button data-a="wskips">教科のことは書かない</button></p>`); }
   if (p === 'kw') { const r = studyR(s, true); return q(2) + wrap(`${h(r.name) || '授業'}で、どんな姿が見られましたか`, '実際に見た姿を、2つまで選べます。', choice(E.kwList('study', c.school).map(e => e.kw), 'wkw', v => r.kws.includes(v)), foot('wnext')); }
   if (p === 'ep') { const r = studyR(s, true); return q(3) + wrap('具体的には、何をしていましたか', '近いものを選ぶか、自分の言葉で書きます。書かずに進んでも構いません。', `<textarea id="wtext" data-wt="ep" rows="3" aria-label="具体的な姿" placeholder="例：解き方を友達に説明した">${h(r.ep)}</textarea><p class="n warn" id="wn">${endNote(r.ep)}</p>${choice(EX_STUDY, 'wex', v => r.ep === v)}`, foot('wnext') + (w.i < 2 ? '<p class="alt"><button data-a="wmore">別の教科も足す</button></p>' : '')); }
-  if (p === 'behav') return q(4) + wrap('学校生活で、よかったことは何ですか', '行動の記録に○を付ける項目を、2つまで選べます。', choice(E.behavItems().map(e => e.kw), 'wbeh', v => !!(s.behav[v] || {}).on), foot('wnext'));
+  if (p === 'behav') return q(4) + wrap('学校生活で、よかったことは何ですか', '行動の記録に○を付ける項目を、2つまで選べます。', choice(E.behavItems().map(e => e.kw), 'wbeh', v => isT(flow()) ? !!behR(s, v) : !!(s.behav[v] || {}).on), foot('wnext'));
   if (p === 'act') { const r = actR(s), cur = r ? r.cat === 'club' ? '部活動' : r.kws[0] : ''; return q(5) + wrap('活躍した活動はありますか', '', choice([...E.kwList('tokkatsu', c.school).map(e => e.kw), '部活動'], 'wact', v => v === cur), foot('') + '<p class="alt"><button data-a="wnoact">特に書かない</button></p>'); }
   if (p === 'actd') { const r = actR(s), t = r.cat === 'club' ? '部活動' : r.kws[0], nm = ['係活動', '専門委員会', '児童会・生徒会', '学校行事', '部活動', 'ボランティア'].includes(t); return q(6) + wrap(`${h(t)}で、何をしていましたか`, '分かるところだけで構いません。', `${nm ? `<label class="f">${t === '部活動' ? '部の名前' : '活動の名前'}<input type="text" data-wt="name" value="${h(r.name)}" placeholder="${{ 部活動: '例：サッカー部', 係活動: '例：黒板係', 専門委員会: '例：図書委員会' }[t] || ''}"></label>` : ''}${t === '学級委員' ? '' : `<label class="f">役割<input type="text" data-wt="role" value="${h(r.role)}" placeholder="例：${t === '部活動' ? '部長' : t === '専門委員会' ? '委員長' : 'リーダー'}"></label>`}<label class="f">していたこと<textarea id="wtext" data-wt="ep" rows="2" placeholder="例：話合いの進行を担当した">${h(r.ep)}</textarea></label><p class="n warn" id="wn">${endNote(r.ep)}</p>${choice(EX_ACT, 'wex', v => r.ep === v)}`, foot('wnext', true, '所見をつくる')); }
   if (p === 'pick' || p === 'rpick') {
-    const k = p === 'pick' ? 'card' : 'rec', g = [0, 1, 2].map(v => ({ v, ...E.generate(s, c, k, v) })).filter((x, i, a) => x.text && a.findIndex(y => y.text === x.text) === i);
+    const k = p === 'pick' ? flow() : 'rec', g = [0, 1, 2].map(v => ({ v, ...E.generate(s, c, k, v) })).filter((x, i, a) => x.text && a.findIndex(y => y.text === x.text) === i);
     if (!g.length) return who(s) + wrap('まだ文章にできません', '前の質問で、姿や活動を1つ以上選んでください。', '', foot('wfirst', true, '最初の質問へ'));
-    return who(s) + wrap(k === 'card' ? '通知表の所見を選んでください' : '指導要録の文を選んでください', '選んだあとで直せます。', `<div class="steps">${g.map(x => `<button class="big txt" data-a="wuse" data-n="${x.v}"><b>${h(x.text)}</b><span>${x.n}字${x.over ? '　字数を超えています' : ''}</span></button>`).join('')}</div>`, foot('', true));
+    return who(s) + wrap(k !== 'rec' ? `${FL[k]}の所見を選んでください` : '指導要録の文を選んでください', '選んだあとで直せます。', `<div class="steps">${g.map(x => `<button class="big txt" data-a="wuse" data-n="${x.v}"><b>${h(x.text)}</b><span>${x.n}字${x.over ? '　字数を超えています' : ''}</span></button>`).join('')}</div>${g[0].dropped.length ? `<p class="n">字数に入らなかったこと：${h(g[0].dropped.join('、'))}</p>` : ''}`, foot('', true));
   }
   if (p === 'fix' || p === 'rfix') {
-    const k = p === 'fix' ? 'card' : 'rec', o = s.out[k], ok = o.status === '確認済み';
-    return who(s) + wrap(ok ? `${k === 'card' ? '通知表の所見' : '指導要録'}ができました` : '事実と合っているか確かめてください', ok ? '' : '文章はここで直せます。', `<textarea id="wfix" rows="7" aria-label="文章"${ok ? ' readonly' : ''}>${h(o.text)}</textarea><p class="cnt" id="wc">${K.count(o.text)}字</p><div id="wchk">${wChk(c, s, k)}</div>`,
+    const k = p === 'fix' ? flow() : 'rec', o = s.out[k], ok = o.status === '確認済み';
+    return who(s) + wrap(ok ? `${k === 'rec' ? '指導要録' : FL[k] + 'の所見'}ができました` : '事実と合っているか確かめてください', ok ? '' : '文章はここで直せます。', `<textarea id="wfix" rows="7" aria-label="文章"${ok ? ' readonly' : ''}>${h(o.text)}</textarea><p class="cnt" id="wc">${K.count(o.text)}字</p><div id="wchk">${wChk(c, s, k)}</div>${pastBox(s, k)}`,
       ok ? wDone(c, s, k) : foot('wok', true, 'これで決定'));
   }
-  if (p === 'add') return who(s) + wrap('指導要録に足すことはありますか', '通知表で入力した内容は、もう入っています。', choice(ADD.filter(([v]) => v !== 'sogo' || c.school === '中' || c.grade > 2).map(([v, l]) => [v, l + (K.recFilled(tagged(s, 'add-' + v) || {}) ? '　入力済み' : '')]), 'wadd', v => K.recFilled(tagged(s, 'add-' + v) || {})), foot('wadone', true, '足さずに進む'.replace('足さずに', s.recs.some(r => /^add-/.test(r.w || '') && K.recFilled(r)) ? '次へ' : '足さずに').replace('次へ進む', '次へ')));
+  if (p === 'add') return who(s) + wrap('指導要録に足すことはありますか', 'これまでに入力した内容は、もう入っています。', choice(ADD.filter(([v]) => v !== 'sogo' || c.school === '中' || c.grade > 2).map(([v, l]) => [v, l + (K.recFilled(tagged(s, 'add-' + v) || {}) ? '　入力済み' : '')]), 'wadd', v => K.recFilled(tagged(s, 'add-' + v) || {})), foot('wadone', true, '足さずに進む'.replace('足さずに', s.recs.some(r => /^add-/.test(r.w || '') && K.recFilled(r)) ? '次へ' : '足さずに').replace('次へ進む', '次へ')));
+  if (p === 'paste') return vPaste();
   if (p === 'addd') return who(s) + vAdd(c, s);
   return vHome(c);
 }
 const wChk = (c, s, k) => { const L = E.check(s, c, k, c.students).filter(x => x.lv !== 'info').slice(0, 3); return L.length ? `<ul class="chk">${L.map(x => `<li class="${x.lv}">${h(x.m)}</li>`).join('')}</ul>` : ''; };
 function wDone(c, s, k) {
-  const L = c.students, i = L.indexOf(s), rest = [...L.slice(i + 1), ...L.slice(0, i)].find(x => x.out[k].status !== '確認済み' && (k === 'card' || x.out.card.status === '確認済み'));
-  return `<div class="steps">${rest ? big('wopen', `次の人へ　${h(rest.no)}番　${h(rest.name)}`, '', `data-id="${h(rest.id)}" data-now`) : !L.every(x => x.out[k].status === '確認済み') ? big('hcard', 'ほかの人の通知表の所見をつくる', '', 'data-now') : k === 'card' ? big('hrec', '全員できました。指導要録へ進む', '', 'data-now') : big('hout', '全員できました。まとめて取り出す', '', 'data-now')}</div><div class="foot"><button data-a="wedit">直す</button>${k === 'card' && rest ? '<button data-a="wrec">この人の指導要録へ</button>' : ''}<button data-a="whome">最初の画面</button></div>`;
+  const L = c.students, i = L.indexOf(s), rest = [...L.slice(i + 1), ...L.slice(0, i)].find(x => !okT(x, k) && (k !== 'rec' || x.out.card.status === '確認済み'));
+  return `<div class="steps">${rest ? big('wopen', `次の人へ　${h(rest.no)}番　${h(rest.name)}`, '', `data-id="${h(rest.id)}" data-now`) : isT(k) ? big('whome', `全員の${FL[k]}の所見ができました`, '最初の画面へ', 'data-now') : !L.every(x => okT(x, k)) ? big('hcard', 'ほかの人の学年末の所見をつくる', '', 'data-now') : k === 'card' ? big('hrec', '全員できました。指導要録へ進む', '', 'data-now') : big('hout', '全員できました。まとめて取り出す', '', 'data-now')}</div><div class="foot free"><button data-a="wedit">直す</button>${k === 'card' && rest ? '<button data-a="wrec">この人の指導要録へ</button>' : ''}<button data-a="whome">最初の画面</button></div>`;
 }
 const AF = {
   award: [['theme', '名前', '例：漢字検定／読書感想文コンクール'], ['result', '結果・級', '例：3級／優秀賞']], club: [['name', '部の名前', '例：サッカー部'], ['role', '役職', '例：副部長'], ['theme', '大会名', '例：市新人大会'], ['result', '結果', '例：第3位']],
@@ -956,42 +991,57 @@ function vAdd(c, s) {
   return wrap(h(l), '分かるところだけで構いません。', `${v === 'award' ? choice(['表彰', '大会', '資格・検定'], 'wawk', x => r.kws[0] === x) : ''}${AF[v].map(([f, t, ph]) => `<label class="f">${t}<input type="text" data-wt="${f}" value="${h(r[f])}" placeholder="${ph}"></label>`).join('')}<p class="n warn" id="wn"></p>${v === 'award' ? `<p><label><input type="checkbox" id="wokk"${r.ok ? ' checked' : ''}> 賞状や合格証で確かめました</label></p>` : ''}`, foot('waddok', true, '足す'));
 }
 function vOutW(c) {
-  const L = [['card', '通知表の所見'], ['rec', '指導要録']], n = k => c.students.filter(s => s.out[k].text).length, dr = k => c.students.filter(s => s.out[k].text && s.out[k].status !== '確認済み').length;
-  if (!ui.w.k) return wrap('どちらを取り出しますか', '', `<div class="steps">${L.map(([k, l]) => big('wk', l, `${n(k)}人分${dr(k) ? `（うち確認前 ${dr(k)}人）` : ''}`, `data-n="${k}"${n(k) ? '' : ' disabled'}`)).join('')}</div>`, foot('', true));
-  return wrap(`${L.find(x => x[0] === ui.w.k)[1]}を取り出します`, '番号・氏名・所見の一覧です。', `<div class="steps">${big('cp3', 'コピーする', '校務支援システムやExcelに貼り付けます')}${big('xlsx', 'Excelファイルにする')}${big('print', '印刷・PDFにする')}</div>`, foot('', true));
+  const L = [['t1', '1学期の所見'], ['t2', '2学期の所見'], ['card', '学年末の所見'], ['rec', '指導要録']], n = k => c.students.filter(s => yText(s, k)).length, dr = k => c.students.filter(s => s.out[k].text && s.out[k].status !== '確認済み').length;
+  if (!ui.w.k) return wrap('何を取り出しますか', '', `<div class="steps">${big('wk', '年間一覧', '1学期・2学期・学年末・指導要録を並べた表', 'data-n="year"')}${L.map(([k, l]) => big('wk', l, `${n(k)}人分${dr(k) ? `（うち確認前 ${dr(k)}人）` : ''}`, `data-n="${k}"${n(k) ? '' : ' disabled'}`)).join('')}</div>`, foot('', true));
+  const y = ui.w.k === 'year'; return wrap(`${y ? '年間一覧' : L.find(x => x[0] === ui.w.k)[1]}を取り出します`, y ? '番号・氏名と、4つの所見の一覧です。' : '番号・氏名・所見の一覧です。', `<div class="steps">${big(y ? 'cpy' : 'cp3', 'コピーする', '校務支援システムやExcelに貼り付けます')}${big('xlsx', 'Excelファイルにする', '年間一覧と、すべての所見が入ります')}${big(y ? 'prty' : 'print', '印刷・PDFにする')}</div>`, foot('', true));
 }
 function backW() {
   const w = ui.w || {}, s = stu(), p = w.p;
   if (ui.view === 'home') { ui.w = { i: 0, set: Math.max(1, (w.set || 1) - 1) }; return draw(); }
   if (ui.view === 'out') return w.k ? goW('out', {}) : goW('home');
   if (ui.view === 'pick') return goW('home');
-  if (p === 'subject') return w.i ? page('ep', { i: w.i - 1 }) : goW('pick', { f: 'card' });
+  if (p === 'subject') return w.i ? page('ep', { i: w.i - 1 }) : goW('pick', { f: flow() });
+  if (p === 'paste') return goW('pick', { f: flow() });
   if (p === 'behav') return page((studyR(s) || {}).name ? 'ep' : 'subject');
   if (p === 'pick') return page(actR(s) ? 'actd' : 'act');
-  if (p === 'add') return goW('pick', { f: 'rec' });
+  if (p === 'sel' || (p === 'add' && !hasYear(cls(), s))) return goW('pick', { f: 'rec' });
   if (p === 'rpick') return page('add');
   const Q = CARDQ.includes(p) ? CARDQ : RECQ; page(Q[Q.indexOf(p) - 1]);
 }
-function wUse(k, n) { const s = stu(), o = s.out[k]; if (o.edited && o.text && !confirm('直した文章を、この文に置き換えますか？')) return; if (!setOut(cls(), s, k, n)) return; page(k === 'card' ? 'fix' : 'rfix'); }
+function wUse(k, n) { const s = stu(), o = s.out[k]; if (o.edited && o.text && !confirm('直した文章を、この文に置き換えますか？')) return; if (!setOut(cls(), s, k, n)) return; page(k === 'rec' ? 'rfix' : 'fix'); }
+function startRec(s) { goW('wiz', { f: 'rec', p: s.out.rec.text ? 'rfix' : hasYear(cls(), s) ? 'sel' : 'add' }); }
 const WA = {
   detail() { ui.view = cls().students.length ? 'work' : 'roster'; draw(); }, whome() { goW('home'); }, wback: backW,
-  hcard() { goW('pick', { f: 'card' }); }, hrec() { goW('pick', { f: 'rec' }); }, hout() { goW('out', {}); }, wk(b) { ui.list = b.dataset.n; goW('out', { k: b.dataset.n }); },
+  hterm(b) { goW('pick', { f: b.dataset.n }); }, wpaste() { goW('wiz', { f: flow(), p: 'paste' }); },
+  wptake() {
+    const c = cls(), k = flow(), rows = K.parseTable($('#wpt').value).filter(r => !r.includes('氏名')); let n = 0; const bad = [], keep = []; if (!rows.length) return toast('所見の一覧を貼り付けてください');
+    rows.forEach(r => { const s = c.students.find(x => K.norm(x.no) === K.norm(r[0]) && K.norm(x.name) === K.norm(r[1])), t = r.slice(2).filter(Boolean).pop(); if (!s || !t) return bad.push(`${r[0] || ''} ${r[1] || ''}`); if (yText(s, k)) return keep.push(s.name); s.terms[FL[k]] = t; Object.assign(s.out[k], { text: t, status: '確認済み', edited: true, src: [], hash: '' }); n++; });
+    alert(`${n}人の所見を取り込みました。` + (keep.length ? `\nもう入力があるため変えなかった人：${keep.join('、')}` : '') + (bad.length ? `\n名簿と合わない、または所見がない行：${bad.slice(0, 10).join('、')}` : '')); if (n) goW('home');
+  },
+  wsel(b) {
+    const s = stu(), id = b.dataset.id; if (id.startsWith('b:')) { const q = s.behav[id.slice(2)]; q.rec = q.rec === false; }
+    else if (id.startsWith('p:')) { const [, g, i] = id.split(':'), t = K.splitS(s.terms[g])[+i].replace(/。$/, ''), r = s.recs.find(x => x.w === 'past' && x.term === g && x.ep === t); if (r) s.recs = s.recs.filter(x => x !== r); else s.recs.push(Object.assign(K.newRec(guess(t), g), { ep: t, card: false, w: 'past' })); }
+    else { const r = s.recs.find(x => x.id === id); r.rec = !r.rec; } draw();
+  },
+  wselok() { page('add'); },
+  hcard() { goW('pick', { f: 'card' }); }, hrec() { goW('pick', { f: 'rec' }); }, hout() { goW('out', {}); }, wk(b) { if (b.dataset.n !== 'year') ui.list = b.dataset.n; goW('out', { k: b.dataset.n }); },
   s1(b) { const c = cls(); c.school = b.dataset.n; c.grade = 1; ui.w = { i: 0, set: 2 }; draw(); }, s2(b) { const c = cls(); c.grade = +b.dataset.n; if (c.name === '1年1組') c.name = c.grade + '年1組'; ui.w = { i: 0, set: 3 }; draw(); }, s3(b) { cls().type = b.dataset.n; ui.w = { i: 0, set: 4 }; draw(); },
   s4() { A.roster(); if (cls().students.length) goW('home'); },
-  wopen(b) { S.stu = b.dataset.id; const s = stu(), f = (ui.w && ui.w.f) || (RECQ.includes((ui.w || {}).p) ? 'rec' : 'card'), k = f === 'rec' ? 'rec' : 'card'; goW('wiz', { f, p: s.out[k].text ? (k === 'card' ? 'fix' : 'rfix') : k === 'card' ? 'subject' : 'add' }); },
-  wrec() { goW('wiz', { f: 'rec', p: stu().out.rec.text ? 'rfix' : 'add' }); },
+  wopen(b) { S.stu = b.dataset.id; const s = stu(), k = flow(), o = s.out[k]; if (k === 'rec') return startRec(s); if (isT(k) && !o.text && s.terms[FL[k]].trim()) Object.assign(o, { text: s.terms[FL[k]], status: '確認済み', edited: true }); goW('wiz', { f: k, p: o.text ? 'fix' : 'subject' }); },
+  wrec() { ui.w.f = 'rec'; startRec(stu()); },
   wsubj(b) { studyR(stu(), true).name = b.dataset.n; page('kw'); },
   wskips() { const s = stu(), r = studyR(s); if (r) s.recs = s.recs.filter(x => x !== r); page('behav', { i: Math.max(0, wz().i - 1) }); },
   wkw(b) { const r = studyR(stu(), true), n = b.dataset.n; if (r.kws.includes(n)) r.kws = r.kws.filter(x => x !== n); else if (r.kws.length < 2) r.kws.push(n); else return toast('2つまで選べます'); draw(); },
-  wbeh(b) { const s = stu(), n = b.dataset.n, on = Object.values(s.behav).filter(x => x.on).length, q = s.behav[n] || {}; if (!q.on && on >= 2) return toast('2つまで選べます'); s.behav[n] = Object.assign({ ep: '', term: '年間', card: true, rec: true }, q, { on: !q.on }); draw(); },
-  wact(b) { const s = stu(), n = b.dataset.n, club = n === '部活動', r = actR(s) || tagged(s, 'act', club ? 'club' : 'tokkatsu', true), same = club ? r.cat === 'club' : r.cat === 'tokkatsu' && r.kws[0] === n; if (!same) Object.assign(r, { cat: club ? 'club' : 'tokkatsu', kws: club ? [] : [n], name: '', role: '', ep: '', theme: '', result: '' }); page('actd'); },
-  wnoact() { const s = stu(); s.recs = s.recs.filter(r => r.w !== 'act'); page('pick'); },
+  wbeh(b) { const s = stu(), n = b.dataset.n, on = behN(s); if (isT(flow())) { const r = behR(s, n); if (r) s.recs = s.recs.filter(x => x !== r); else { if (on >= 2) return toast('2つまで選べます'); s.recs.push(Object.assign(K.newRec('behav', FL[flow()]), { kws: [n], w: pre() + 'beh-' + n })); } return draw(); }
+    const q = s.behav[n] || {}; if (!q.on && on >= 2) return toast('2つまで選べます'); s.behav[n] = Object.assign({ ep: '', term: '年間', card: true, rec: true }, q, { on: !q.on }); draw(); },
+  wact(b) { const s = stu(), n = b.dataset.n, club = n === '部活動', r = actR(s) || tagged(s, pre() + 'act', club ? 'club' : 'tokkatsu', true), same = club ? r.cat === 'club' : r.cat === 'tokkatsu' && r.kws[0] === n; if (!same) Object.assign(r, { cat: club ? 'club' : 'tokkatsu', kws: club ? [] : [n], name: '', role: '', ep: '', theme: '', result: '' }); page('actd'); },
+  wnoact() { const s = stu(); s.recs = s.recs.filter(r => r.w !== pre() + 'act'); page('pick'); },
   wex(b) { const t = $('#wtext'), r = wz().p === 'ep' ? studyR(stu(), true) : actR(stu()); r.ep = r.ep === b.dataset.n ? '' : b.dataset.n; t.value = r.ep; $('#wn').textContent = ''; document.querySelectorAll('[data-a=wex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.n === r.ep)); },
   wmore() { page('subject', { i: wz().i + 1 }); },
   wnext() { const p = wz().p, s = stu(); if ((p === 'ep' || p === 'actd') && $('#wn').textContent) return $('#wtext').focus(); if (p === 'kw') return page('ep'); if (p === 'ep') return page('behav'); if (p === 'behav') return page('act'); page('pick'); },
-  wfirst() { page('subject', { i: 0, f: 'card' }); },
-  wuse(b) { wUse(wz().p === 'pick' ? 'card' : 'rec', +b.dataset.n); },
-  wok() { const k = wz().p === 'fix' ? 'card' : 'rec'; A.confirm(null, null, k); draw(); scrollTo(0, 0); }, wedit() { stu().out[wz().p === 'fix' ? 'card' : 'rec'].status = '下書き'; draw(); },
+  wfirst() { page('subject', { i: 0 }); },
+  wuse(b) { wUse(wz().p === 'pick' ? flow() : 'rec', +b.dataset.n); },
+  wok() { const k = wz().p === 'fix' ? flow() : 'rec'; A.confirm(null, null, k); draw(); scrollTo(0, 0); }, wedit() { stu().out[wz().p === 'fix' ? flow() : 'rec'].status = '下書き'; draw(); },
   wadd(b) { const v = b.dataset.n, cat = { past: 'study', care: 'career' }[v] || v, r = tagged(stu(), 'add-' + v, cat, true); if (!K.recFilled(r)) { r.card = false; r.mix = false; r.term = v === 'past' ? '2学期' : v === 'growth' ? '3学期' : '年間'; if (v === 'care') r.kws = ['効果のあった支援・配慮']; if (v === 'career') r.kws = ['職場体験']; if (v === 'award') r.kws = ['資格・検定']; if (v === 'growth') r.name = '1学期'; } page('addd', { a: v }); },
   wawk(b) { tagged(stu(), 'add-award').kws = [b.dataset.n]; draw(); },
   waddok() {
@@ -1010,7 +1060,7 @@ function demo() {
   const c = K.defaultClass({ name: '見本学級（架空）', school: '中', grade: 2, year: '令和8年度' });
   const add = (n, name, recs, beh, terms) => { const s = K.newStudent(n, name); recs.forEach(([cat, t, o]) => s.recs.push(Object.assign(K.newRec(cat, t), o))); Object.entries(beh || {}).forEach(([k, ep]) => s.behav[k] = { on: true, ep, term: '年間', card: true, rec: true }); Object.assign(s.terms, terms || {}); c.students.push(s); };
   add(1, '架空 一郎', [['study', '3学期', { name: '数学', theme: '一次関数', ep: '解き方を友達に説明した' }], ['tokkatsu', '年間', { kws: ['学級委員'], ep: '話合いの進行を担当した' }], ['growth', '3学期', { name: '1学期', theme: '発表をためらっていた', ep: '自分から手を挙げて発表した' }], ['moral', '3学期', { theme: '友情、信頼', kws: ['他者の考えからの気付き'] }], ['sogo', '2学期', { theme: '地域の防災', kws: ['情報収集', '発表・表現'] }]], { 責任感: '' }, { '1学期': '国語の授業では、音読に繰り返し取り組みました。図書委員会では、本の整理を担当しました。' });
-  add(2, '見本 花子', [['study', '3学期', { name: '英語', kws: ['話し合い', '粘り強さ'] }], ['club', '2学期', { name: '吹奏楽部', role: '副部長', ep: '練習の計画を立てた', theme: '地区コンクール', result: '銀賞' }], ['career', '2学期', { kws: ['職場体験'], name: '保育園', ep: '園児に絵本を読み聞かせた' }]], { '勤労・奉仕': '清掃の時間に、棚の裏まで拭いた' });
+  add(2, '見本 花子', [['study', '1学期', { name: '国語', ep: '音読を続けた' }], ['study', '3学期', { name: '英語', kws: ['話し合い', '粘り強さ'] }], ['club', '2学期', { name: '吹奏楽部', role: '副部長', ep: '練習の計画を立てた', theme: '地区コンクール', result: '銀賞' }], ['career', '2学期', { kws: ['職場体験'], name: '保育園', ep: '園児に絵本を読み聞かせた' }]], { '勤労・奉仕': '清掃の時間に、棚の裏まで拭いた' });
   add(3, '例示 太郎', [['study', '3学期', { name: '理科', kws: ['意欲的な学習', '振り返り'] }], ['award', '2学期', { kws: ['資格・検定'], theme: '漢字検定', result: '3級', date: '令和8年10月', ok: true }]], { '思いやり・協力': '' });
   return c;
 }

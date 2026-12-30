@@ -26,8 +26,9 @@ function defaultClass(o) {
   }, o || {});
 }
 const newOut = () => ({ text: '', status: '未作成', edited: false, src: [], hash: '', prev: null });
-const OUTS = ['card', 'rec', 'moralC', 'moralR', 'sogoC', 'sogoR'];
-const OUT_LABEL = { card: '通知表所見', rec: '指導要録 総合所見', moralC: '道徳所見（通知表）', moralR: '道徳所見（要録）', sogoC: '総合的な学習（通知表）', sogoR: '総合的な学習（要録）' };
+const TERM_OUT = { t1: '1学期', t2: '2学期' };
+const OUTS = ['t1', 't2', 'card', 'rec', 'moralC', 'moralR', 'sogoC', 'sogoR'];
+const OUT_LABEL = { t1: '1学期の所見', t2: '2学期の所見', card: '学年末の所見（通知表）', rec: '指導要録 総合所見', moralC: '道徳所見（通知表）', moralR: '道徳所見（要録）', sogoC: '総合的な学習（通知表）', sogoR: '総合的な学習（要録）' };
 const isRecOut = k => k === 'rec' || k === 'moralR' || k === 'sogoR';
 function newStudent(no, name, kana) {
   const out = {}; for (const k of OUTS) out[k] = newOut();
@@ -173,7 +174,7 @@ function Engine(dict) {
   function recModeOk(mode, r) { return mode === 1 ? (r.term === '3学期' || r.term === '年間') : mode === 3 ? !!r.star : true; }
 
   // 児童生徒1人の材料をすべて集める
-  function collect(stu, cls, target, only, v) {
+  function collect(stu, cls, target, only, v, term) {
     const env = { school: cls.school, v, separate: !!only }, units = [], issues = [];
     const mode = target === 'card' ? cls.set.cardMode : cls.set.recMode;
     const add = (r, label, extra) => {
@@ -188,13 +189,14 @@ function Engine(dict) {
       if (only) { if (r.cat === only) add(r, label); continue; }
       if (r.cat === 'moral') continue;
       if (!r[target]) continue;
+      if (term) { if (r.term === term && r.cat !== 'growth') add(r, label, r.cat === 'behav' && !r.ep ? { maru: true } : {}); continue; }
       if (!(target === 'card' ? modeOk(mode, r) : recModeOk(mode, r))) continue;
-      add(r, label);
+      add(r, label, r.cat === 'behav' && !r.ep ? { maru: true } : {});
     }
     if (!only) for (const e of behavItems()) {
       const b = stu.behav[e.kw]; if (!b || !b.on || b[target] === false) continue;
       const r = { id: 'b:' + e.kw, cat: 'behav', term: b.term || '年間', kws: [e.kw], ep: b.ep || '', star: !!b.star };
-      if (!(target === 'card' ? modeOk(mode, r) : recModeOk(mode, r))) continue;
+      if (term ? r.term !== term : !(target === 'card' ? modeOk(mode, r) : recModeOk(mode, r))) continue;
       if (!b.ep && !cls.set.maruOnly) continue;
       if (!b.ep && !e.c.length) { issues.push({ id: r.id, label: e.kw, msg: '文例が未登録のため、具体的な場面の入力が必要' }); continue; }
       add(r, `行動の記録○：${e.kw}`, b.ep ? {} : { maru: true });
@@ -255,7 +257,7 @@ function Engine(dict) {
   // 所見を1案つくる。outKey: card/rec/moralC/... v: 案の番号(0,1,2)
   function generate(stu, cls, outKey, v = 0) {
     const target = isRecOut(outKey) ? 'rec' : 'card', only = outKey.startsWith('moral') ? 'moral' : outKey.startsWith('sogo') ? 'sogo' : null;
-    const set = cls.set, limit0 = +(only ? set[only + 'Limit'] : set[target + 'Limit']) || 9999, { units, issues } = collect(stu, cls, target, only, v);
+    const set = cls.set, limit0 = +(only ? set[only + 'Limit'] : set[target + 'Limit']) || 9999, { units, issues } = collect(stu, cls, target, only, v, TERM_OUT[outKey]);
     // 案3は短めの案
     const limit = v === 2 ? Math.min(Math.floor(limit0 * 0.7), units.length > 1 ? Math.floor(generate(stu, cls, outKey, 0).n * 0.8) : limit0) : limit0;
     const seed = parseInt(z2h(stu.no), 10) || 0, order = target === 'card' ? CARD_ORDER : REC_ORDER;
@@ -277,16 +279,18 @@ function Engine(dict) {
     if (text && target === 'card' && !only && set.closer && count(text + set.closer) <= limit) text += set.closer;
     return { text, items: r.items, src: [...new Set(chosen.map(c => c.rid))], used: chosen.map(c => c.label), dropped: dropped.map(c => c.label), dup: dup.map(c => c.label), maru: chosen.filter(c => c.maru).map(c => c.label), over, issues, n: count(text), limit: limit0 };
   }
-  const hash = (stu, cls) => { const s = JSON.stringify([stu.recs.filter(recFilled).map(r => [r.cat, r.term, r.kws, r.name, r.theme, r.role, r.ep, r.result, r.date, !!r.card, !!r.rec, !!r.star, !!r.ok]), Object.keys(stu.behav).filter(k => stu.behav[k].on).sort().map(k => { const b = stu.behav[k]; return [k, b.ep || '', b.term || '年間', b.card !== false, b.rec !== false, !!b.star]; })]); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  // 文章の種類ごとに、使う記録だけで変更を見分ける
+  const usedBy = (key, cls, r) => TERM_OUT[key] ? r.term === TERM_OUT[key] && r.card !== false : key.startsWith('moral') ? r.cat === 'moral' : key.startsWith('sogo') ? r.cat === 'sogo' : r.cat !== 'moral' && (key === 'rec' ? r.rec !== false : r.card !== false && modeOk(cls.set.cardMode, r));
+  const hash = (stu, cls, key) => { const both = /^(moral|sogo)/.test(key), s = JSON.stringify([stu.recs.filter(r => recFilled(r) && usedBy(key, cls, r)).map(r => [r.cat, r.term, r.kws, r.name, r.theme, r.role, r.ep, r.result, r.date, both && !!r.card, both && !!r.rec, !!r.star, !!r.ok]), Object.keys(stu.behav).filter(k => stu.behav[k].on && usedBy(key, cls, { cat: 'behav', term: '年間', ...stu.behav[k] })).sort().map(k => { const b = stu.behav[k]; return [k, b.ep || '', b.term || '年間', !!b.star]; })]); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return 'b' + '-' + h.toString(36); };
 
   /* ---------- 確認・校正 ---------- */
   const ROLES = ['副委員長', '委員長', '副部長', '部長', '学級委員', '副班長', '班長', '副会長', '生徒会長', '児童会長', '会長', '書記', '会計', 'キャプテン', 'リーダー', '実行委員', '指揮者', '伴奏者', '司会'];
   const GROWTH = /(成長し|向上し|上達し|伸び(まし|た|て)|高まり|深まり|ようになり|ようになっ)/;
   const NUM = /([0-9]+|[一二三四五六七八九十]+|準)(級|位|段|等賞|冠)/g;
-  function facts(stu) {
+  function facts(stu, key) {
     const p = []; stu.recs.forEach(r => { if (recFilled(r)) p.push(C[r.cat], r.name, r.theme, r.role, r.ep, r.result, r.date, ...(r.kws || [])); });
     Object.entries(stu.behav).forEach(([k, b]) => { if (b && b.on) p.push(k, b.ep); });
-    return norm(p.join('｜') + '｜' + Object.values(stu.terms).join('｜'));
+    return norm(p.join('｜') + '｜' + Object.keys(stu.terms).filter(t => t !== TERM_OUT[key] || !stu.recs.some(r => recFilled(r) && r.term === t)).map(t => stu.terms[t]).join('｜'));
   }
   const surname = n => { const m = String(n).trim().split(/[\s　]+/); return m.length > 1 ? m[0] : ''; };
   function check(stu, cls, outKey, roster) {
@@ -324,7 +328,7 @@ function Engine(dict) {
     if (!/[。」】]$/.test(t.trim())) add('warn', '句読点', '文章の最後に「。」がありません。');
     ss.forEach((s, i) => { if (count(s) > 85) add('warn', '句読点', `${i + 1}文目が${count(s)}字と長くなっています。`); else if (count(s) > 45 && !s.includes('、')) add('warn', '句読点', `${i + 1}文目に読点がありません。`); });
     // 記録のない事実
-    const F = facts(stu), miss = new Set();
+    const F = facts(stu, outKey), miss = new Set();
     for (const m of t.matchAll(/「([^」]+)」/g)) if (!F.includes(norm(m[1]))) miss.add(m[1]);
     for (const m of nt.matchAll(NUM)) if (!F.includes(m[0])) miss.add(m[0]);
     let nt2 = nt; ROLES.forEach(r => { if (nt2.includes(r)) { if (!F.includes(r)) miss.add(r); nt2 = nt2.split(r).join('□'); } });
@@ -334,11 +338,13 @@ function Engine(dict) {
     if (miss.size) add('err', '記録のない事実', `入力した記録に見当たらない語があります：${[...miss].map(x => '「' + x + '」').join('')}`);
     const growthRec = stu.recs.some(r => r.cat === 'growth' && r.theme && r.ep);
     if (GROWTH.test(t) && !growthRec) add('warn', '変化の根拠', '「成長した」「～ようになった」などの表現があります。「年間の成長」に以前の姿と現在の姿を記録すると、根拠を残せます。');
-    if (o.hash && o.hash !== hash(stu, cls)) add('warn', '記録の変更', '文章を作成した後に、記録が変更されています。');
+    if (o.hash && /^b-/.test(o.hash) && o.hash !== hash(stu, cls, outKey)) add('warn', '記録の変更', '文章を作成した後に、記録が変更されています。');
     if (o.src && o.src.some(id => id.startsWith('b:') && !(stu.behav[id.slice(2)] || {}).on)) add('err', '行動の記録', '○を外した項目が文章に使われています。');
     if (o.src && o.src.some(id => id.startsWith('b:') && !(stu.behav[id.slice(2)] || {}).ep)) add('info', '○のみの項目', '具体的な場面の入力がない「○」の項目を使っています。実際の姿と合うか確かめてください。');
+    // 前の学期と同じ文になっていないか
+    if (['t2', 'card'].includes(outKey)) for (const [k, tm] of Object.entries(TERM_OUT)) if (k !== outKey) { const b = stu.out[k].text || stu.terms[tm]; if (b && dice(b, t) >= 0.8) add('warn', '前の学期との重複', `${tm}の所見とよく似ています。`); }
     // 通知表と要録の矛盾
-    const pair = { card: 'rec', rec: 'card', moralC: 'moralR', moralR: 'moralC', sogoC: 'sogoR', sogoR: 'sogoC' }[outKey], q = norm(stu.out[pair].text);
+    const pair = { card: 'rec', rec: 'card', moralC: 'moralR', moralR: 'moralC', sogoC: 'sogoR', sogoR: 'sogoC' }[outKey], q = pair ? norm(stu.out[pair].text) : '';
     if (q) {
       const A = [...nt.matchAll(NUM)], B = [...q.matchAll(NUM)];
       A.forEach(a => { if (B.length && !q.includes(a[0])) { const b = B.find(x => x[2] === a[2] && !nt.includes(x[0])); if (b) add('err', '通知表と要録の矛盾', `この文章は「${a[0]}」、もう一方は「${b[0]}」です。`); } });
@@ -406,7 +412,7 @@ const exportTerm = cls => [CSV.term, ...cls.students.map(s => { const g = s.recs
 function exportMatrix(cls, eng) {
   const B = eng.behavItems().map(e => e.kw);
   return [[...CSV.matrix, ...B], ...cls.students.map(s => {
-    const k = s.recs.filter(r => r.cat === 'study' && r.kws.length && !r.ep), p = s.recs.find(r => r.cat === 'person' && r.kws.length && !r.ep), t = s.recs.find(r => r.cat === 'tokkatsu' && r.kws.length && !r.ep);
+    const now = s.recs.filter(r => !['1学期', '2学期'].includes(r.term)), k = now.filter(r => r.cat === 'study' && r.kws.length && !r.ep), p = now.find(r => r.cat === 'person' && r.kws.length && !r.ep), t = now.find(r => r.cat === 'tokkatsu' && r.kws.length && !r.ep);
     return [s.no, s.name, k[0] ? k[0].name : '', k[0] ? k[0].kws[0] : '', k[1] ? k[1].name : '', k[1] ? k[1].kws[0] : '', p ? p.kws[0] : '', t ? t.kws[0] : '', t ? t.role : '', ...B.map(b => (s.behav[b] || {}).on ? '○' : '')];
   })];
 }
@@ -433,7 +439,7 @@ function importTable(cls, text, eng) {
     if (rep.kind.startsWith('記録')) {
       const cat = NAME2CAT[g(r, '分類')]; if (!cat) { rep.skipped.push(`${hi + i + 2}行目：分類「${g(r, '分類')}」が不明です。`); return; }
       const term = TERMS.includes(g(r, '学期')) ? g(r, '学期') : '3学期';
-      if (cat === 'behav') { const k = g(r, 'キーワード'); if (!eng.behavItems().some(e => e.kw === k)) { rep.skipped.push(`${hi + i + 2}行目：行動の記録「${k}」が不明です。`); return; } s.behav[k] = Object.assign(s.behav[k] || {}, { on: true, ep: g(r, '具体的エピソード'), term, card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')) }); rep.added++; return; }
+      if (cat === 'behav') { const k = g(r, 'キーワード'); if (!eng.behavItems().some(e => e.kw === k)) { rep.skipped.push(`${hi + i + 2}行目：行動の記録「${k}」が不明です。`); return; } if (term === '1学期' || term === '2学期') { push(s, mk('behav', term, { kws: [k], ep: g(r, '具体的エピソード'), card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')) })); return; } s.behav[k] = Object.assign(s.behav[k] || {}, { on: true, ep: g(r, '具体的エピソード'), term, card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')) }); rep.added++; return; }
       push(s, mk(cat, term, { kws: valid(cat, g(r, 'キーワード')), name: g(r, '教科・活動名'), theme: g(r, '単元・テーマ'), role: g(r, '役割'), ep: g(r, '具体的エピソード'), result: g(r, '結果'), date: g(r, '日付'), card: yes(g(r, '通知表')), rec: yes(g(r, '指導要録')), star: yes(g(r, '重要')), ok: yes(g(r, '確認済')) }));
     } else if (rep.kind.startsWith('学期')) {
       ['1学期', '2学期', '3学期'].forEach(t => { const v = g(r, t + 'の所見・記録'); if (v && v !== s.terms[t]) { if (s.terms[t]) s.terms[t] += '\n' + v; else s.terms[t] = v; rep.added++; } });
@@ -491,6 +497,6 @@ function xlsx(sheets) {
   return zip(f);
 }
 
-const api = { TERMS, C, CATS, NAME2CAT, REC_CLASS, OUTS, OUT_LABEL, HAIRYO, SUBJECTS, CSV, isRecOut, defaultClass, newStudent, newRec, newOut, recFilled, Engine, count, norm, z2h, splitS, uid, toCSV, parseTable, parseRoster, exportRec, exportTerm, exportMatrix, exportMoral, importTable, xlsx };
+const api = { TERM_OUT, TERMS, C, CATS, NAME2CAT, REC_CLASS, OUTS, OUT_LABEL, HAIRYO, SUBJECTS, CSV, isRecOut, defaultClass, newStudent, newRec, newOut, recFilled, Engine, count, norm, z2h, splitS, uid, toCSV, parseTable, parseRoster, exportRec, exportTerm, exportMatrix, exportMoral, importTable, xlsx };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : this);
