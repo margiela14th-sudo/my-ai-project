@@ -5,7 +5,7 @@ const K = Core, KEY = 'shoken-dx-v1', $ = s => document.querySelector(s);
 const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BASE = JSON.parse($('#dict').textContent), clone = o => JSON.parse(JSON.stringify(o));
 const CUSTOM = ['よく使う書き出し', 'よく使う文末', '学習面の表現', '生活面の表現', '特別活動の表現', '指導要録の表現', '使用したくない表現'];
-let S, E, ui = { view: 'roster', cat: 'study', pane: 'in', list: 'card', filter: '', dcat: K.C.study }, saveBad = false, timer = 0, mySave = '';
+let S, E, ui = { view: 'home', w: { i: 0 }, cat: 'study', pane: 'in', list: 'card', filter: '', dcat: K.C.study }, saveBad = false, timer = 0, mySave = '';
 
 /* ---------- 保存 ---------- */
 const fresh = () => { const c = K.defaultClass({ name: '1年1組' }); return { v: 1, classes: [c], cur: c.id, stu: '', dict: null, custom: [], labels: {}, guide: true }; };
@@ -27,7 +27,7 @@ function sane(d) {
     const b = K.defaultClass(); const n = Object.assign(b, c, { set: Object.assign(b.set, c.set || {}) }); n.name = str(n.name); n.id = str(n.id) || K.uid();
     n.school = n.school === '小' ? '小' : '中'; n.students = (Array.isArray(c.students) ? c.students : []).map(s => {
       const t = K.newStudent(s.no, str(s.name), str(s.kana)); t.id = str(s.id) || t.id; t.memo = str(s.memo); Object.keys(t.terms).forEach(k => t.terms[k] = str((s.terms || {})[k]));
-      t.recs = (Array.isArray(s.recs) ? s.recs : []).filter(r => r && K.CATS.includes(r.cat)).map(r => { const q = K.newRec(r.cat); ['id', 'name', 'theme', 'role', 'ep', 'result', 'date'].forEach(k => q[k] = str(r[k]) || q[k]); q.term = K.TERMS.includes(r.term) ? r.term : '3学期'; q.kws = Array.isArray(r.kws) ? r.kws.map(str) : []; ['card', 'rec', 'star', 'ok'].forEach(k => { if (k in r) q[k] = !!r[k]; }); return q; });
+      t.recs = (Array.isArray(s.recs) ? s.recs : []).filter(r => r && K.CATS.includes(r.cat)).map(r => { const q = K.newRec(r.cat); ['id', 'name', 'theme', 'role', 'ep', 'result', 'date'].forEach(k => q[k] = str(r[k]) || q[k]); q.term = K.TERMS.includes(r.term) ? r.term : '3学期'; q.kws = Array.isArray(r.kws) ? r.kws.map(str) : []; ['card', 'rec', 'star', 'ok'].forEach(k => { if (k in r) q[k] = !!r[k]; }); if (typeof r.w === 'string') q.w = r.w; if (r.mix) q.mix = true; return q; });
       Object.entries(s.behav || {}).forEach(([k, v]) => { if (v) t.behav[k] = { on: !!v.on, ep: str(v.ep), term: K.TERMS.includes(v.term) ? v.term : '年間', card: v.card !== false, rec: v.rec !== false, star: !!v.star }; });
       K.OUTS.forEach(k => { const o = (s.out || {})[k]; if (o) t.out[k] = { text: str(o.text), status: ['未作成', '下書き', '確認済み'].includes(o.status) ? o.status : '下書き', edited: !!o.edited, src: Array.isArray(o.src) ? o.src.map(str) : [], hash: str(o.hash), prev: o.prev == null ? null : str(o.prev) }; });
       return t;
@@ -61,7 +61,8 @@ const subj = c => [...(c.type === '特別支援学級' ? K.SUBJECTS.支 : []), .
 function draw() {
   const c = cls(); $('#cls').innerHTML = opt(S.classes.map(x => [x.id, x.name || '（名称なし）']), c.id);
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === ui.view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('main').innerHTML = { roster: vRoster, work: vWork, all: vAll, set: vSet }[ui.view](c);
+  document.body.classList.toggle('simple', ['home', 'pick', 'wiz', 'out'].includes(ui.view)); $('#clsw').hidden = document.body.classList.contains('simple') && S.classes.length < 2;
+  $('main').innerHTML = { home: vHome, pick: vPick, wiz: vWiz, out: vOutW, roster: vRoster, work: vWork, all: vAll, set: vSet }[ui.view](c);
 }
 function vRoster(c) {
   const iss = E.rosterIssues(c.students);
@@ -204,7 +205,7 @@ function refresh() { // 入力欄を作り直さずに、右側だけ更新す�
   document.querySelectorAll('[data-out]').forEach(x => { const k = x.dataset.out; x.querySelector('[data-chk]').innerHTML = vChk(c, s, k); x.querySelector('[data-cand]').innerHTML = vCand(c, s, k); });
   document.querySelectorAll('[data-rec]').forEach(x => { const r = s.recs.find(q => q.id === x.dataset.rec); if (r) x.querySelector('[data-pv]').innerHTML = pv(c, r); });
 }
-const reOuts = () => { $('#outs').innerHTML = vOuts(cls(), stu()); $('#slist').innerHTML = sList(cls(), stu()); };
+const reOuts = () => { if (!$('#outs')) return; $('#outs').innerHTML = vOuts(cls(), stu()); $('#slist').innerHTML = sList(cls(), stu()); };
 const reCat = () => { const y = scrollY; $('#cat').innerHTML = vCat(cls(), stu()); reOuts(); document.querySelectorAll('.tabs [data-a=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === ui.cat)); scrollTo(0, y); };
 function setOut(c, s, k, v) { const g = E.generate(s, c, k, v); if (!g.text) return false; const o = s.out[k]; if (o.text && o.text !== g.text) o.prev = o.text; Object.assign(o, { text: g.text, status: '下書き', edited: false, src: g.src, hash: E.hash(s, c) }); return true; }
 function dl(name, data, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
@@ -219,7 +220,7 @@ function printPersonal() { const c = cls(); $('#print').innerHTML = c.students.m
 
 const A = {
   guide() { S.guide = false; draw(); },
-  demo() { const c = demo(); S.classes.push(c); S.cur = c.id; S.stu = c.students[0].id; S.guide = false; ui.view = 'work'; draw(); toast('架空の学級を追加しました'); },
+  demo() { const c = demo(); S.classes.push(c); S.cur = c.id; S.stu = c.students[0].id; S.guide = false; const e = S.classes.find(x => x !== c && !x.students.length); if (e && S.classes.length === 2) S.classes = [c]; goW('home'); toast('架空の学級を開きました'); },
   addcls() { const n = prompt('学級名', '新しい学級'); if (!n) return; const o = cls(), c = K.defaultClass({ name: n, school: o.school, grade: o.grade, year: o.year, set: clone(o.set) }); S.classes.push(c); S.cur = c.id; S.stu = ''; ui.view = 'roster'; draw(); },
   delcls() { const c = cls(); if (!confirm(`「${c.name}」と${c.students.length}人分の記録・所見をすべて削除します。元に戻せません。削除しますか？`)) return; S.classes = S.classes.filter(x => x !== c); if (!S.classes.length) S.classes.push(K.defaultClass({ name: '1年1組' })); S.cur = S.classes[0].id; S.stu = ''; draw(); },
   roster() {
@@ -228,7 +229,7 @@ const A = {
     const diff = L.map(x => [x, c.students.find(s => K.norm(s.no) === K.norm(x.no))]).filter(([x, s]) => s && K.norm(s.name) !== K.norm(x.name));
     if (diff.length && !confirm('登録済みの番号と氏名が違う行があります。\n' + diff.slice(0, 10).map(([x, s]) => `${x.no}番：${s.name} → ${x.name}`).join('\n') + '\n\n氏名の訂正として上書きしますか？（記録はその番号に残ります。別の人の場合はキャンセルしてください）')) return;
     let a = 0; L.forEach(x => { const s = c.students.find(q => K.norm(q.no) === K.norm(x.no)); if (s) { s.name = x.name; if (x.kana) s.kana = x.kana; } else { c.students.push(K.newStudent(x.no, x.name, x.kana)); a++; } });
-    c.students.sort((x, y) => (+x.no || 1e9) - (+y.no || 1e9)); draw(); toast(`${a}人を登録しました（合計${c.students.length}人）`);
+    c.students.sort((x, y) => (+x.no || 1e9) - (+y.no || 1e9)); draw(); if (ui.view === 'roster') toast(`${a}人を登録しました（合計${c.students.length}人）`);
   },
   addstu() { const c = cls(); c.students.push(K.newStudent(Math.max(0, ...c.students.map(s => +s.no || 0)) + 1, '')); draw(); },
   delstu(b) { const c = cls(), s = c.students.find(x => x.id === b.dataset.id); if (!confirm(`${s.no}番 ${s.name || '（氏名なし）'} の記録と所見を削除します。元に戻せません。削除しますか？`)) return; c.students = c.students.filter(x => x !== s); draw(); },
@@ -258,7 +259,7 @@ const A = {
   print: printList, printp: printPersonal,
   bk() { dl(`所見DX_バックアップ_${stamp()}.json`, JSON.stringify(S, null, 1), 'application/json'); toast('保存先を確認し、校内の規程に従って保管してください'); },
   rs() { file('.json', t => { let d; try { d = sane(JSON.parse(t)); } catch (e) { return alert('復元できませんでした。このツールのバックアップJSONか確かめてください。現在のデータは変わっていません。'); } if (!confirm(`バックアップには${d.classes.length}学級・${d.classes.reduce((a, c) => a + c.students.length, 0)}人分が入っています。\n現在のデータをすべて置き換えます。よろしいですか？`)) return; S = d; rebuild(); save(true); draw(); toast('復元しました'); }); },
-  wipe() { if (!confirm('この端末のブラウザに保存した名簿・記録・所見・文例を、すべて消去します。元に戻せません。続けますか？')) return; if (!confirm('本当に消去しますか？バックアップを保存済みか確かめてください。')) return; try { Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k)); } catch (e) {} S = fresh(); rebuild(); ui.view = 'roster'; draw(); },
+  wipe() { if (!confirm('この端末のブラウザに保存した名簿・記録・所見・文例を、すべて消去します。元に戻せません。続けますか？')) return; if (!confirm('本当に消去しますか？バックアップを保存済みか確かめてください。')) return; try { Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k)); } catch (e) {} S = fresh(); rebuild(); goW('home'); },
   ctake() { const t = $('#ctext').value; if (!t.trim()) return toast('表を貼り付けてください'); take(t); }, cfile() { file('.csv,.txt,.tsv', take); },
   cx(b) { const c = cls(), k = b.dataset.k, r = { roster: () => [['出席番号', '氏名', 'ふりがな', '備考'], ...c.students.map(s => [s.no, s.name, s.kana, s.memo])], term: () => K.exportTerm(c), matrix: () => K.exportMatrix(c, E), rec: () => K.exportRec(c, E), moral: () => K.exportMoral(c) }[k](); dl(`${c.name}_共通CSV_${{ roster: '②名簿', term: '③学期別', matrix: '④キーワード', rec: '⑤エピソード', moral: '⑧道徳総合' }[k]}.csv`, K.toCSV(r), 'text/csv'); },
   cadd() { const t = $('#cx').value.trim().replace(/。$/, ''); if (!t) return toast('文例を入力してください'); ui.ct = $('#ct').value; S.custom.push({ id: K.uid(), type: ui.ct, kw: $('#ck').value, text: ui.ct === 'よく使う書き出し' && !/[、。]$/.test(t) ? t + '、' : t }); rebuild(); draw(); },
@@ -273,14 +274,16 @@ function addPick(s, t, cat, x) { const r = K.newRec(cat, t); r.ep = x.replace(/�
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.v) { ui.view = b.dataset.v; draw(); scrollTo(0, 0); return; }
+  if (b.dataset.v) { ui.view = b.dataset.v; if (ui.view === 'home') { ui.w = { i: 0 }; pushW(); } draw(); scrollTo(0, 0); return; }
   const a = b.dataset.a; if (!A[a]) return; const rc = b.closest('[data-rec]'), oc = b.closest('[data-out]');
   A[a](b, rc && stu().recs.find(r => r.id === rc.dataset.rec), oc && oc.dataset.out); save();
 });
 document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.d; if (d) ui[d] = e.target.open; }, true);
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset, c = cls();
-  if (d.c && t.tagName === 'INPUT') { c[d.c] = t.value; if (d.c === 'name') $('#cls').selectedOptions[0].textContent = t.value; }
+  if (d.wt) { const s = stu(), p = ui.w.p, r = p === 'ep' ? studyR(s, true) : p === 'actd' ? actR(s) : tagged(s, 'add-' + ui.w.a); r[d.wt] = t.value; if (d.wt === 'ep' && $('#wtext')) { $('#wn').textContent = endNote(t.value); document.querySelectorAll('[data-a=wex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.n === t.value)); } }
+  else if (t.id === 'wfix') { const c2 = cls(), k = ui.w.p === 'fix' ? 'card' : 'rec', o = stu().out[k]; o.text = t.value; o.edited = !!t.value; o.status = t.value.trim() ? '下書き' : '未作成'; $('#wc').textContent = K.count(t.value) + '字'; $('#wchk').innerHTML = wChk(c2, stu(), k); }
+  else if (d.c && t.tagName === 'INPUT') { c[d.c] = t.value; if (d.c === 'name') $('#cls').selectedOptions[0].textContent = t.value; }
   else if (d.sid) { const s = c.students.find(x => x.id === d.sid); s[d.k] = t.value; }
   else if (d.r) { const r = stu().recs.find(x => x.id === t.closest('[data-rec]').dataset.rec); r[d.r] = t.value; live(); }
   else if (d.b) { stu().behav[d.b].ep = t.value; live(); }
@@ -293,7 +296,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, c = cls(), redraw = () => ui.view === 'work' ? reOuts() : draw();
-  if (t.id === 'cls') { S.cur = t.value; S.stu = ''; draw(); }
+  if (t.id === 'cls') { S.cur = t.value; S.stu = ''; if (document.body.classList.contains('simple')) goW('home'); else draw(); }
   else if (t.id === 'stu') { S.stu = t.value; draw(); }
   else if (t.id === 'filter') { ui.filter = t.value; draw(); }
   else if (t.id === 'dcat') { ui.dcat = t.value; draw(); }
@@ -311,6 +314,7 @@ document.addEventListener('change', e => {
 addEventListener('storage', e => { if (e.key === KEY && e.newValue !== mySave) banner('別のタブで、このツールのデータが変更されました。片方のタブを閉じ、このページを再読み込みしてください。このまま入力すると、別のタブの変更を上書きします。'); });
 addEventListener('pagehide', () => save(true));
 
+/*WIZARD*/
 /* ---------- 架空の見本 ---------- */
 function demo() {
   const c = K.defaultClass({ name: '見本学級（架空）', school: '中', grade: 2, year: '令和8年度' });
@@ -320,6 +324,6 @@ function demo() {
   add(3, '例示 太郎', [['study', '3学期', { name: '理科', kws: ['意欲的な学習', '振り返り'] }], ['award', '2学期', { kws: ['資格・検定'], theme: '漢字検定', result: '3級', date: '令和8年10月', ok: true }]], { '思いやり・協力': '' });
   return c;
 }
-load(); rebuild(); draw(); if (!saveBad) $('#save').textContent = '自動保存 有効';
+Object.assign(A, WA); load(); rebuild(); try { history.replaceState({ v: 'home', w: { i: 0 } }, ''); } catch (e) {} draw(); if (!saveBad) $('#save').textContent = '自動保存 有効';
 if (typeof window.__test !== 'undefined') window.__app = { get S() { return S; } };
 })();

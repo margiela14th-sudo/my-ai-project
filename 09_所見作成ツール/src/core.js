@@ -148,7 +148,11 @@ function Engine(dict) {
     if (eps.length) {
       // エピソード自体が場面から始まるときは、場面を重ねない
       if (!name && !theme && /^[^、]{1,24}(では|には|として|時は|時には)、/.test(eps[0].rec)) scene = '';
-      pushEp(); return { units: [{ scene, preds: S }], flags };
+      pushEp();
+      // かんたん画面：選んだキーワードをエピソードの前に1つだけ添える（内容が重なるときは添えない）
+      if (r.mix && !env.v && cat === 'study' && eps[0].ok) { const src = (k, f) => { const x = renSrc(f); return x && !/[てで]い[たる]$/.test(x) ? x : entry(cat, k, school).r[0]; }, k = kws.find(k => { const e = entry(cat, k, school), f = phrases(cat, k, target, school); return e && !e.ep && f.length && !eps[0].rec.includes(k.slice(0, 2)) && dice(src(k, f), eps[0].rec) < 0.3; });
+        if (k) { const f = conv1(src(k, phrases(cat, k, target, school))).ren + '、', c = S[0].c; S[0] = { c: { ...c, rec: f + c.rec, card: f + c.card, sugata: null, ren: f + c.ren } }; } }
+      return { units: [{ scene, preds: S }], flags };
     }
     if (S.length) return { units: [{ scene: '', preds: S }], flags };
     // キーワードのみ：辞書の「事実を広げない」表現を使う。相性の悪い組合せは同じ文に入れない
@@ -169,8 +173,8 @@ function Engine(dict) {
   function recModeOk(mode, r) { return mode === 1 ? (r.term === '3学期' || r.term === '年間') : mode === 3 ? !!r.star : true; }
 
   // 児童生徒1人の材料をすべて集める
-  function collect(stu, cls, target, only) {
-    const env = { school: cls.school, separate: !!only }, units = [], issues = [];
+  function collect(stu, cls, target, only, v) {
+    const env = { school: cls.school, v, separate: !!only }, units = [], issues = [];
     const mode = target === 'card' ? cls.set.cardMode : cls.set.recMode;
     const add = (r, label, extra) => {
       const { units: us, flags } = recUnits(r, target, env);
@@ -251,8 +255,9 @@ function Engine(dict) {
   // 所見を1案つくる。outKey: card/rec/moralC/... v: 案の番号(0,1,2)
   function generate(stu, cls, outKey, v = 0) {
     const target = isRecOut(outKey) ? 'rec' : 'card', only = outKey.startsWith('moral') ? 'moral' : outKey.startsWith('sogo') ? 'sogo' : null;
-    const set = cls.set, limit0 = +(only ? set[only + 'Limit'] : set[target + 'Limit']) || 9999, limit = v === 2 ? Math.floor(limit0 * 0.7) : limit0; // 案3は短めの案
-    const { units, issues } = collect(stu, cls, target, only);
+    const set = cls.set, limit0 = +(only ? set[only + 'Limit'] : set[target + 'Limit']) || 9999, { units, issues } = collect(stu, cls, target, only, v);
+    // 案3は短めの案
+    const limit = v === 2 ? Math.min(Math.floor(limit0 * 0.7), units.length > 1 ? Math.floor(generate(stu, cls, outKey, 0).n * 0.8) : limit0) : limit0;
     const seed = parseInt(z2h(stu.no), 10) || 0, order = target === 'card' ? CARD_ORDER : REC_ORDER;
     const o = { bullets: target === 'rec' && !only && set.recStyle === '箇条書き', head: set.recHead, opener: only ? '' : set.opener };
     // 分類→学期の順。同じ教科・活動の文は隣り合わせにする
