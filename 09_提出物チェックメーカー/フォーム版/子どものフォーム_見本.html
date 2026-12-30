@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>子どものフォーム（見本）</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#e9f3ec;color:#1d2733;font:17px/1.6 "Hiragino Sans","Yu Gothic UI",Meiryo,"Noto Sans CJK JP",sans-serif}
+.n{background:#fff2cc;padding:8px 16px;font-size:14px}main{max-width:640px;margin:16px auto;padding:0 12px;display:grid;gap:12px}
+section{background:#fff;border:1px solid #cdd7e0;border-radius:10px;padding:20px}.top{border-top:10px solid #1f6b41}h1{margin:0;font-size:28px}h2{margin:0 0 6px;font-size:19px}p{margin:0}
+.r{color:#a3231c}select{font:inherit;font-size:20px;min-height:52px;width:180px;padding:6px 12px;border:1px solid #8795a3;border-radius:6px;background:#fff}
+label{display:flex;gap:14px;align-items:center;min-height:52px;font-size:20px;cursor:pointer}input{width:24px;height:24px;accent-color:#1f6b41}
+button{font:inherit;font-weight:700;min-height:50px;padding:8px 32px;border:0;border-radius:6px;background:#1f6b41;color:#fff;cursor:pointer}a{color:#1f4e8c}[hidden]{display:none}</style></head><body>
+<p class="n">見え方の見本です。送っても、どこにも届きません。本物のGoogleフォームとは、色や形が少しちがいます。</p>
+<main id="f"><section class="top"><h1>提出チェック</h1><p>先生に出したら、送ってください。</p></section>
+<section><h2><label for="no" style="min-height:0;font-size:19px;gap:4px">番号<span class="r">*</span></label></h2><select id="no"><option value="">選択</option></select><p class="r" id="e" role="alert"></p></section>
+<section><h2>出したもの</h2><p>先生に出したものだけ選んでね。</p><div id="c"></div></section><div><button id="s">送信</button></div></main>
+<main id="d" hidden><section class="top"><h1>提出チェック</h1><p>送りました。</p><p id="m" style="margin:12px 0"></p><a href="#" id="b">もう一度送る</a></section></main>
+<script>const $=i=>document.getElementById(i);for(let i=1;i<=40;i++)$('no').add(new Option(i,i));
+$('c').innerHTML=['計算ドリル','漢字ノート','音読カード','今日だけの提出物'].map(x=>`<label><input type="checkbox" value="${x}">${x}</label>`).join('');
+$('s').onclick=()=>{if(!$('no').value){$('e').textContent='番号を選んでください';return}$('e').textContent='';$('m').textContent='先生に届く内容（見本）：'+$('no').value+'番　'+([...document.querySelectorAll(':checked[type=checkbox]')].map(x=>x.value).join('、')||'出したものなし');$('f').hidden=true;$('d').hidden=false};
+$('b').onclick=e=>{e.preventDefault();$('d').hidden=true;$('f').hidden=false;$('no').value='';document.querySelectorAll('input').forEach(x=>x.checked=false)}</script></body></html>
