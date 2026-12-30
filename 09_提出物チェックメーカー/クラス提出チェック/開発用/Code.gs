@@ -1,5 +1,5 @@
 /**
- * クラス提出チェック（Google Apps Script）
+ * クラス提出チェック Ver.1.0（Google Apps Script）
  * 子ども：WebアプリのURL ／ 先生：URLの最後に ?view=teacher
  * 子どもが「出した」を入力し、先生が実物を見て確定する。設置方法は「設置ガイド.html」。
  * 下の行は、このスプレッドシート以外のファイルを読み書きしないための指定。
@@ -42,6 +42,8 @@ function sh_(n) {
   if (!ss.getSheetByName(n)) setup();
   return ss.getSheetByName(n);
 }
+/** 行が足りなければ増やす（新しいシートは1000行まで） */
+function room_(s, last) { var m = s.getMaxRows(); if (last > m) s.insertRowsAfter(m, last - m + 500); }
 function vals_(n) { return sh_(n).getDataRange().getDisplayValues(); }
 function fmt_(f) { return Utilities.formatDate(new Date(), TZ, f); }
 function today_() { return fmt_('yyyy-MM-dd'); }
@@ -72,6 +74,7 @@ function itemsOf_(d, days, cfg) { return days[d] || (weekend_(d) ? [] : cfg.item
 function saveDay_(d, items) {
   var v = vals_(DAYS), at = v.length + 1;
   for (var i = 1; i < v.length; i++) if (v[i][0] === d) at = i + 1;
+  room_(sh_(DAYS), at);
   sh_(DAYS).getRange(at, 1, 1, 2).setNumberFormat('@').setValues([[d, items.join('、')]]);
 }
 /** 1行（1人1日）→ {課題: {c:本人, t:先生}} */
@@ -84,11 +87,14 @@ function cells_(r) {
 function cell_(o, i) { return o[i] || { c: '', t: '' }; }
 /** changes: {番号: function(cells)} を1日分まとめて書く。ロックの中で呼ぶ */
 function write_(d, byNo, who, cfg) {
-  var v = vals_(LOG), s = sh_(LOG), next = v.length + 1, at = {}, now = fmt_('MM/dd HH:mm');
+  // 子どもの送信は1行だけ読み書きして、待ち時間を短くする
+  var s = sh_(LOG), one = who === 'S', v = one ? s.getRange(1, 1, Math.max(s.getLastRow(), 1), 2).getDisplayValues() : vals_(LOG);
+  var next = v.length + 1, at = {}, now = fmt_('MM/dd HH:mm');
+  room_(s, next + cfg.students.length);
   for (var i = 1; i < v.length; i++) if (v[i][0] === d) at[v[i][1]] = i;
   cfg.students.forEach(function (st) {
     if (!byNo[st.no]) return;
-    var i = at[st.no], r = i ? v[i].slice(0, HEAD.length) : HEAD.map(function () { return ''; }), o = cells_(r), k;
+    var i = at[st.no], r = i ? (one ? s.getRange(i + 1, 1, 1, HEAD.length).getDisplayValues()[0] : v[i].slice(0, HEAD.length)) : HEAD.map(function () { return ''; }), o = cells_(r), k;
     byNo[st.no](o);
     r[0] = d; r[1] = st.no; r[2] = st.name;
     for (k in C_COL) r[C_COL[k]] = Object.keys(o).filter(function (x) { return o[x].c === k; }).join('、');
@@ -132,10 +138,10 @@ function studentOpen(no, pin) {
 }
 /** list: [{date,item,done}] */
 function studentSend(no, pin, list) {
-  var c = cfg_(), w = who_(c, no, pin);
-  return locked_(function () {
-    var t = today_(), days = days_(), can = {}, by = {};
-    studentList_(c, w.s).forEach(function (x) { can[x.date + '|' + x.item] = true; });
+  var c = cfg_(), w = who_(c, no, pin), can = {};
+  studentList_(c, w.s).forEach(function (x) { can[x.date + '|' + x.item] = true; });
+  locked_(function () {
+    var t = today_(), days = days_(), by = {};
     (list || []).forEach(function (x) { if (can[x.date + '|' + x.item]) (by[x.date] = by[x.date] || []).push(x); });
     if (by[t] && !days[t]) saveDay_(t, itemsOf_(t, days, c));
     Object.keys(by).forEach(function (d) {
@@ -150,8 +156,8 @@ function studentSend(no, pin, list) {
       };
       write_(d, f, 'S', c);
     });
-    return { time: fmt_('HH:mm'), list: studentList_(c, w.s) };
   });
+  return { time: fmt_('HH:mm'), list: studentList_(c, w.s) };
 }
 
 /* ===== 先生の画面（パスコードが必要） ===== */

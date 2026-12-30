@@ -50,6 +50,12 @@ const T = (n, c, x) => { c ? ok++ : ng++; console.log((c ? 'PASS ' : 'FAIL ') + 
     T('先生用の機能はパスコードなしで使えない', (await Promise.all(['teacherDay', 'teacherMark', 'teacherItems', 'teacherLeft', 'teacherSum', 'teacherConfig', 'teacherSave'].map(f => api(s, f, '', today, today)))).every(x => /パスコード/.test(x.e)));
     await t.setViewportSize({ width: 390, height: 844 }); await t.click('[data-tab=day]'); await t.waitForSelector('.tile'); T('スマホ幅で横にはみ出さない（先生）', await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     T('外部への通信なし（体験版）', !net.length, net); T('画面のエラーなし', !errs.length, errs);
+    // 1000行をこえる記録・同時送信
+    await s.evaluate(() => { const k = 'teishutsu-check-demo', b = JSON.parse(localStorage.getItem(k)); while (b['記録'].length < 1000) b['記録'].push(['2020-01-01', '99', '', '', '', '', '', '', '', '', '', '', '']); localStorage.setItem(k, JSON.stringify(b)); });
+    await api(s, 'teacherItems', '1234', today, ['計算']); await api(s, 'teacherSave', '1234', { className: 'x', items: ['計算'], students: Array.from({ length: 40 }, (_, i) => ({ no: i + 1, name: '架空' + (i + 1) })) });
+    const rs = await Promise.all(Array.from({ length: 40 }, (_, i) => api(s, 'studentSend', String(i + 1), '', [{ date: today, item: '計算', done: true }]))); d = await day(); T('記録が1000行をこえても、40人分が全部残る', rs.every(x => x.v) && Array.from({ length: 40 }, (_, i) => d.rows[i + 1]?.['計算']?.c).every(x => x === 'done'), rs.find(x => x.e));
+    await t.evaluate(() => window.print = () => window.__p = [document.querySelectorAll('#cards div').length, document.body.className]); await t.click('[data-tab=set]'); await t.waitForFunction(() => /架空40/.test(document.getElementById('cList').value)); await t.click('#cCard'); T('配るカード：全員分を印刷', JSON.stringify(await t.evaluate(() => window.__p)) === '[40,"pc"]');
+    await t.evaluate(() => document.body.classList.add('pc')); const pdf = await t.pdf({ format: 'A4', path: out ? path.join(out, 'cards.pdf') : undefined }); await t.evaluate(() => document.body.classList.remove('pc'));
     // 貼り付け用コードと設置ガイド
     const fs = require('fs'), up = f => path.join(__dirname, '..', '..', f), code = fs.readFileSync(up('貼り付け用コード.txt'), 'utf8'), m2 = {}; const vm = require('vm'); vm.createContext(m2); vm.runInContext(code, m2);
     T('貼り付け用コードがエラーなく読め、画面が元と同じ', m2.PAGE_() === fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').trimEnd() && typeof m2.doGet === 'function'); T('最初の関数が setup（実行するときに選び直さなくてよい）', code.match(/^function (\w+)/m)[1] === 'setup');

@@ -7,9 +7,10 @@ window.google = (() => {
   const load = () => { try { return JSON.parse(localStorage.getItem(K)) || mem; } catch { return mem; } };
   const save = b => { mem = b; try { localStorage.setItem(K, JSON.stringify(b)); } catch {} };
   let B = null;
-  const sheet = n => ({
-    getRange(r, c, h = 1, w = 1) { const g = B[n], R = { setNumberFormat: () => R,
-      setValues(v) { if (v.length !== h || v.some(x => x.length !== w)) throw new Error('範囲の大きさがちがいます'); v.forEach((x, i) => x.forEach((y, j) => { while (g.length < r + i) g.push([]); g[r - 1 + i][c - 1 + j] = String(y); })); return R; },
+  const max = n => (B._max || {})[n] || 1000;
+  const sheet = n => ({ getMaxRows: () => max(n), insertRowsAfter(a, k) { (B._max = B._max || {})[n] = max(n) + k; },
+    getRange(r, c, h = 1, w = 1) { const g = B[n], R = { getDisplayValues: () => { if (r + h - 1 > max(n)) throw new Error('範囲外です'); return Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => (g[r - 1 + i] || [])[c - 1 + j] || '')); }, setNumberFormat: () => R,
+      setValues(v) { if (r + h - 1 > max(n)) throw new Error('範囲外です'); if (v.length !== h || v.some(x => x.length !== w)) throw new Error('範囲の大きさがちがいます'); v.forEach((x, i) => x.forEach((y, j) => { while (g.length < r + i) g.push([]); g[r - 1 + i][c - 1 + j] = String(y); })); return R; },
       clearContent() { for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if (g[r - 1 + i]) g[r - 1 + i][c - 1 + j] = ''; return R; } }; return R; },
     getLastRow() { let k = 0; B[n].forEach((x, i) => { if (x.some(Boolean)) k = i + 1; }); return k; }, setFrozenRows() {},
     getDataRange() { const h = this.getLastRow(), w = Math.max(1, ...B[n].map(x => x.length)); return { getDisplayValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => B[n][i][j] || '')) }; } });

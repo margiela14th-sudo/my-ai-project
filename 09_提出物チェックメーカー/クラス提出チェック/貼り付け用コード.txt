@@ -1,5 +1,5 @@
 /**
- * クラス提出チェック（Google Apps Script）
+ * クラス提出チェック Ver.1.0（Google Apps Script）
  * 子ども：WebアプリのURL ／ 先生：URLの最後に ?view=teacher
  * 子どもが「出した」を入力し、先生が実物を見て確定する。設置方法は「設置ガイド.html」。
  * 下の行は、このスプレッドシート以外のファイルを読み書きしないための指定。
@@ -42,6 +42,8 @@ function sh_(n) {
   if (!ss.getSheetByName(n)) setup();
   return ss.getSheetByName(n);
 }
+/** 行が足りなければ増やす（新しいシートは1000行まで） */
+function room_(s, last) { var m = s.getMaxRows(); if (last > m) s.insertRowsAfter(m, last - m + 500); }
 function vals_(n) { return sh_(n).getDataRange().getDisplayValues(); }
 function fmt_(f) { return Utilities.formatDate(new Date(), TZ, f); }
 function today_() { return fmt_('yyyy-MM-dd'); }
@@ -72,6 +74,7 @@ function itemsOf_(d, days, cfg) { return days[d] || (weekend_(d) ? [] : cfg.item
 function saveDay_(d, items) {
   var v = vals_(DAYS), at = v.length + 1;
   for (var i = 1; i < v.length; i++) if (v[i][0] === d) at = i + 1;
+  room_(sh_(DAYS), at);
   sh_(DAYS).getRange(at, 1, 1, 2).setNumberFormat('@').setValues([[d, items.join('、')]]);
 }
 /** 1行（1人1日）→ {課題: {c:本人, t:先生}} */
@@ -84,11 +87,14 @@ function cells_(r) {
 function cell_(o, i) { return o[i] || { c: '', t: '' }; }
 /** changes: {番号: function(cells)} を1日分まとめて書く。ロックの中で呼ぶ */
 function write_(d, byNo, who, cfg) {
-  var v = vals_(LOG), s = sh_(LOG), next = v.length + 1, at = {}, now = fmt_('MM/dd HH:mm');
+  // 子どもの送信は1行だけ読み書きして、待ち時間を短くする
+  var s = sh_(LOG), one = who === 'S', v = one ? s.getRange(1, 1, Math.max(s.getLastRow(), 1), 2).getDisplayValues() : vals_(LOG);
+  var next = v.length + 1, at = {}, now = fmt_('MM/dd HH:mm');
+  room_(s, next + cfg.students.length);
   for (var i = 1; i < v.length; i++) if (v[i][0] === d) at[v[i][1]] = i;
   cfg.students.forEach(function (st) {
     if (!byNo[st.no]) return;
-    var i = at[st.no], r = i ? v[i].slice(0, HEAD.length) : HEAD.map(function () { return ''; }), o = cells_(r), k;
+    var i = at[st.no], r = i ? (one ? s.getRange(i + 1, 1, 1, HEAD.length).getDisplayValues()[0] : v[i].slice(0, HEAD.length)) : HEAD.map(function () { return ''; }), o = cells_(r), k;
     byNo[st.no](o);
     r[0] = d; r[1] = st.no; r[2] = st.name;
     for (k in C_COL) r[C_COL[k]] = Object.keys(o).filter(function (x) { return o[x].c === k; }).join('、');
@@ -132,10 +138,10 @@ function studentOpen(no, pin) {
 }
 /** list: [{date,item,done}] */
 function studentSend(no, pin, list) {
-  var c = cfg_(), w = who_(c, no, pin);
-  return locked_(function () {
-    var t = today_(), days = days_(), can = {}, by = {};
-    studentList_(c, w.s).forEach(function (x) { can[x.date + '|' + x.item] = true; });
+  var c = cfg_(), w = who_(c, no, pin), can = {};
+  studentList_(c, w.s).forEach(function (x) { can[x.date + '|' + x.item] = true; });
+  locked_(function () {
+    var t = today_(), days = days_(), by = {};
     (list || []).forEach(function (x) { if (can[x.date + '|' + x.item]) (by[x.date] = by[x.date] || []).push(x); });
     if (by[t] && !days[t]) saveDay_(t, itemsOf_(t, days, c));
     Object.keys(by).forEach(function (d) {
@@ -150,8 +156,8 @@ function studentSend(no, pin, list) {
       };
       write_(d, f, 'S', c);
     });
-    return { time: fmt_('HH:mm'), list: studentList_(c, w.s) };
   });
+  return { time: fmt_('HH:mm'), list: studentList_(c, w.s) };
 }
 
 /* ===== 先生の画面（パスコードが必要） ===== */
@@ -315,7 +321,7 @@ function PAGE_() {
 ".form{display:grid;gap:16px;max-width:720px}.form label{font-weight:700}",
 "#tSave{position:fixed;right:12px;top:12px;z-index:5;border:2px solid #fff;background:var(--navy);color:#fff;border-radius:99px;padding:6px 16px;font-weight:700}#tSave.err{background:var(--ng)}",
 "#wall{position:fixed;inset:0;background:var(--navy);color:#fff;padding:5vmin;overflow:auto;text-align:center}#wall h2{font-size:6vmin}#wall p{font:800 11vmin/1.35 sans-serif;margin:3vmin 0}",
-"@media print{header,.bar,#tSave,.noprint,#demo,.who button{display:none!important}body{background:#fff}}",
+"#cards{display:none}@media print{body.pc #T>*{display:none!important}body.pc #cards{display:grid!important;grid-template-columns:1fr 1fr;gap:0}#cards div{border:1px dashed #888;padding:5mm;break-inside:avoid;font-size:13px;overflow-wrap:anywhere}#cards b{font-size:18px}header,.bar,#tSave,.noprint,#demo,.who button{display:none!important}body{background:#fff}}",
 "</style>",
 "</head>",
 "<body>",
@@ -354,11 +360,12 @@ function PAGE_() {
 "    <section id=\"v-set\" hidden><form id=\"cForm\" class=\"form\">",
 "      <div><label for=\"cName\">クラス名</label><input id=\"cName\"></div>",
 "      <div><label for=\"cItems\">いつもの課題（1行に1つ・平日に毎日出ます）</label><textarea id=\"cItems\" rows=\"4\"></textarea></div>",
-"      <div><label for=\"cList\">名簿（1行に1人）</label><textarea id=\"cList\" rows=\"12\"></textarea><p class=\"sub\">書き方：番号　名前　あいことば4けた　メール。番号と名前だけでも使えます。名前だけを貼ると、上から順に番号が付きます。</p><button type=\"button\" class=\"btn\" id=\"cPin\">あいことばを全員分つくる</button></div>",
+"      <div><label for=\"cList\">名簿（1行に1人）</label><textarea id=\"cList\" rows=\"12\"></textarea><p class=\"sub\">書き方：番号　名前　あいことば4けた　メール。番号と名前だけでも使えます。名前だけを貼ると、上から順に番号が付きます。</p><button type=\"button\" class=\"btn\" id=\"cPin\">あいことばを全員分つくる</button> <button type=\"button\" class=\"btn\" id=\"cCard\">配るカードを印刷</button></div>",
 "      <div id=\"cUrl\" hidden><label for=\"cLink\">子ども用のURL（これを配ります）</label><input id=\"cLink\" readonly></div>",
 "      <div class=\"bar\"><button class=\"btn pri\">保存する</button><span id=\"cMsg\" role=\"status\"></span></div></form></section>",
 "  </main>",
 "  <div id=\"tSave\" role=\"status\" hidden></div>",
+"  <div id=\"cards\"></div>",
 "</div>",
 "<div id=\"wall\" hidden><button class=\"btn\" id=\"wClose\" style=\"color:var(--ink)\">とじる</button><h2>まだ入力していない番号</h2><p id=\"wNos\"></p></div>",
 "<script>",
@@ -368,7 +375,7 @@ function PAGE_() {
 "const wait = ms => new Promise(r => setTimeout(r, ms));",
 "const msg = e => String((e && e.message) || e).replace(/^(Exception|Error): /, '');",
 "const known = e => /番号|あいことば|パスコード|アカウント|課題|名簿|日付/.test(msg(e));",
-"async function sure(f, ...a) { for (let n = 0; ; n++) try { return await call(f, ...a); } catch (e) { if (n > 1 || known(e)) throw e; await wait(800 + Math.random() * 1500); } }",
+"async function sure(f, ...a) { for (let n = 0; ; n++) try { return await call(f, ...a); } catch (e) { if (n > 3 || known(e)) throw e; await wait((800 + Math.random() * 1500) * (n + 1)); } }",
 "const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };",
 "const P = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };",
 "const add = (s, n) => new Date(+P(s) + n * 864e5).toISOString().slice(0, 10);",
@@ -433,6 +440,7 @@ function PAGE_() {
 "    $('uFrom').onchange = $('uTo').onchange = () => this.sum(); $('uCopy').onclick = () => this.copy();",
 "    $('dWall').onclick = () => { const n = this.d.students.filter(s => !this.d.items.some(i => { const x = this.at(s.no, i); return x.c || x.t; })).map(s => s.no); $('wNos').textContent = n.length ? n.join('　') : '全員入力しました'; $('wall').hidden = false; $('wClose').focus(); }; $('wClose').onclick = () => $('wall').hidden = true;",
 "    $('cPin').onclick = () => { const l = this.parse(), used = new Set(l.map(x => x.pin)); l.forEach(x => { while (!x.pin) { const p = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); if (!used.has(p)) { used.add(p); x.pin = p; } } }); $('cList').value = this.text(l); $('cMsg').className = ''; $('cMsg').textContent = '「保存する」を押すと決まります'; };",
+"    $('cCard').onclick = () => { $('cards').innerHTML = this.cfg.students.map(s => `<div><b>${esc(s.no)}番　${esc(s.name)}</b><br>${s.pin ? 'あいことば：<b>' + esc(s.pin) + '</b><br>' : ''}先生に出したら、自分の番号をえらんで送ります。あいことばは、人に教えません。${this.cfg.url ? '<br>' + esc(this.cfg.url) : ''}</div>`).join(''); document.body.classList.add('pc'); print(); document.body.classList.remove('pc'); };",
 "    $('cForm').onsubmit = async e => { e.preventDefault(); const m = $('cMsg'); m.className = ''; m.textContent = '保存しています…'; try { this.fill(await sure('teacherSave', this.pass, { className: $('cName').value, items: lines($('cItems').value), students: this.parse() })); m.className = 'good'; m.textContent = '保存しました'; } catch (x) { m.className = 'bad'; m.textContent = msg(x); } };",
 "    setInterval(() => { if (this.d && !$('v-day').hidden && !document.hidden && !this.q.length && !this.busy && $('dForm').hidden) this.day(this.d.date, true); }, 20000);",
 "    addEventListener('beforeunload', e => { if (this.q.length || this.busy) e.preventDefault(); });",
@@ -476,7 +484,7 @@ function PAGE_() {
 "  async copy() { if (!this.tbl) return; const t = this.tbl.map(r => r.join('\\t')).join('\\n'); try { await navigator.clipboard.writeText(t); this.say('コピーしました'); setTimeout(() => this.say(''), 2000); } catch { $('uBox').hidden = false; $('uBox').value = t; $('uBox').select(); } },",
 "  parse() { return lines($('cList').value).map((l, k) => { const w = l.normalize('NFKC').split(/[\\s,、]+/).filter(Boolean), x = { no: /^\\d+$/.test(w[0]) ? w.shift() : String(k + 1), pin: '', mail: '' }; if (w.length && w.at(-1).includes('@')) x.mail = w.pop(); if (w.length && /^\\d{4}$/.test(w.at(-1))) x.pin = w.pop(); x.name = w.join(' '); return x; }); },",
 "  text(l) { return l.map(x => [x.no, x.name, x.pin, x.mail].filter(Boolean).join('　')).join('\\n'); },",
-"  fill(c) { $('cName').value = c.className; $('cItems').value = c.items.join('\\n'); $('cList').value = this.text(c.students); $('cUrl').hidden = !c.url; $('cLink').value = c.url; } };",
+"  fill(c) { this.cfg = c; $('cName').value = c.className; $('cItems').value = c.items.join('\\n'); $('cList').value = this.text(c.students); $('cUrl').hidden = !c.url; $('cLink').value = c.url; } };",
 "",
 "google.script.url.getLocation(l => { const t = (l.parameter || {}).view === 'teacher'; $(t ? 'T' : 'S').hidden = false; (t ? T : S).init(); });",
 "})();",
