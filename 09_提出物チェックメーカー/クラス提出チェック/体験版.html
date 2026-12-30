@@ -76,20 +76,15 @@ window.google = (() => {
 /**
  * クラス提出チェック（Google Apps Script）
  * 子ども：WebアプリのURL ／ 先生：URLの最後に ?view=teacher
- * 子どもが「出した」を入力し、先生が実物を見て確定する。設置方法は「使い方ガイド.txt」。
+ * 子どもが「出した」を入力し、先生が実物を見て確定する。設置方法は「設置ガイド.html」。
+ * 下の行は、このスプレッドシート以外のファイルを読み書きしないための指定。
+ * @OnlyCurrentDoc
  */
 var CFG = '設定', DAYS = '課題', LOG = '記録', TZ = 'Asia/Tokyo';
 var HEAD = ['日付', '番号', '名前', '本人：出した', '本人：まだ', '本人：もう一度出した',
   '先生：確認', '先生：まだ', '先生：欠席', '先生：対象外', '本人の入力', '先生の確認', 'アカウント'];
 var C_COL = { done: 3, not: 4, re: 5 }, T_COL = { ok: 6, ng: 7, ab: 8, na: 9 };
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index').setTitle('クラス提出チェック')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu('提出チェック').addItem('はじめの準備をする', 'setup').addToUi();
-}
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName(CFG);
   if (!s) {
@@ -102,6 +97,14 @@ function setup() {
   }
   if (!ss.getSheetByName(DAYS)) mk_(ss, DAYS, ['日付', '課題']);
   if (!ss.getSheetByName(LOG)) mk_(ss, LOG, HEAD);
+  try { ss.toast('準備ができました。「設定」シートのB2が先生用パスコードです。', '提出チェック', 20); } catch (e) {}
+}
+function doGet() {
+  return HtmlService.createHtmlOutput(PAGE_()).setTitle('クラス提出チェック')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('提出チェック').addItem('はじめの準備をする', 'setup').addToUi();
 }
 function mk_(ss, name, head) {
   var s = ss.insertSheet(name);

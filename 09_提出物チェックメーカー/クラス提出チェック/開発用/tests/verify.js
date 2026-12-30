@@ -1,6 +1,6 @@
 // node tests/build_demo.js && node tests/verify.js [スクリーンショットの保存先]
 const { chromium } = require('playwright'), path = require('path'), out = process.argv[2];
-const url = 'file://' + path.join(__dirname, '..', '体験版.html'); let ok = 0, ng = 0;
+const url = 'file://' + path.join(__dirname, '..', '..', '体験版.html'); let ok = 0, ng = 0;
 const T = (n, c, x) => { c ? ok++ : ng++; console.log((c ? 'PASS ' : 'FAIL ') + n, c ? '' : JSON.stringify(x)); };
 (async () => {
   const b = await chromium.launch(), cx = await b.newContext({ viewport: { width: 1180, height: 820 }, timezoneId: 'Asia/Tokyo' }), errs = [], net = [];
@@ -50,6 +50,11 @@ const T = (n, c, x) => { c ? ok++ : ng++; console.log((c ? 'PASS ' : 'FAIL ') + 
     T('先生用の機能はパスコードなしで使えない', (await Promise.all(['teacherDay', 'teacherMark', 'teacherItems', 'teacherLeft', 'teacherSum', 'teacherConfig', 'teacherSave'].map(f => api(s, f, '', today, today)))).every(x => /パスコード/.test(x.e)));
     await t.setViewportSize({ width: 390, height: 844 }); await t.click('[data-tab=day]'); await t.waitForSelector('.tile'); T('スマホ幅で横にはみ出さない（先生）', await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     T('外部への通信なし（体験版）', !net.length, net); T('画面のエラーなし', !errs.length, errs);
+    // 貼り付け用コードと設置ガイド
+    const fs = require('fs'), up = f => path.join(__dirname, '..', '..', f), code = fs.readFileSync(up('貼り付け用コード.txt'), 'utf8'), m2 = {}; const vm = require('vm'); vm.createContext(m2); vm.runInContext(code, m2);
+    T('貼り付け用コードがエラーなく読め、画面が元と同じ', m2.PAGE_() === fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').trimEnd() && typeof m2.doGet === 'function'); T('最初の関数が setup（実行するときに選び直さなくてよい）', code.match(/^function (\w+)/m)[1] === 'setup');
+    const g = await cx.newPage(); g.on('pageerror', e => errs.push(e.message)); await cx.grantPermissions(['clipboard-read', 'clipboard-write']); await g.goto('file://' + up('設置ガイド.html')); await g.click('#copy'); await g.waitForFunction(() => /コピーしました/.test(document.getElementById('cmsg').textContent)); T('ガイドのコピーボタンで全部コピーできる', await g.evaluate(() => navigator.clipboard.readText()) === code);
+    await g.fill('#u', 'https://script.google.com/macros/s/ABC/exec '); T('先生用URLを自動で作る', await g.inputValue('#tu') === 'https://script.google.com/macros/s/ABC/exec?view=teacher'); await shot(g, '6ガイド'); await g.setViewportSize({ width: 390, height: 800 }); T('スマホ幅で横にはみ出さない（ガイド）', await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); T('画面のエラーなし（ガイド）', !errs.length, errs);
   } catch (e) { T('最後まで動いた', false, e.message); }
   console.log(`合計 ${ok + ng}　合格 ${ok}　不合格 ${ng}`); await b.close(); process.exit(ng ? 1 : 0);
 })();

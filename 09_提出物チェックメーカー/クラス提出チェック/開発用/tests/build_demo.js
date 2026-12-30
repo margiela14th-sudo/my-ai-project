@@ -1,4 +1,4 @@
-// 体験版.html を作る：index.html に Code.gs（本物）と、端末内だけの模擬スプレッドシートを組み込む
+// 体験版.html・貼り付け用コード.txt・設置ガイド.html を作る：index.html に Code.gs（本物）と、端末内だけの模擬スプレッドシートを組み込む
 const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(D, f), 'utf8');
 const mock = `<div id="demo" style="background:#fff2cc;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px"><b>体験版（架空の名簿・この端末の中だけに保存）</b><a href="#student">子どもの画面</a><a href="#teacher">先生の画面（パスコード 1234）</a><button id="demoReset">はじめにもどす</button></div>
 <script>
@@ -42,4 +42,10 @@ window.google = (() => {
 `;
 const at = '<div id="S" hidden>', src = rd('index.html');
 if (src.split(at).length !== 2) throw new Error('差し込み位置がありません');
-fs.writeFileSync(path.join(D, '体験版.html'), src.replace(at, () => mock.replace('/*CODE*/', () => rd('Code.gs')) + at).replace('<title>クラス提出チェック', '<title>【体験版】クラス提出チェック'));
+fs.writeFileSync(path.join(D, '..', '体験版.html'), src.replace(at, () => mock.replace('/*CODE*/', () => rd('Code.gs')) + at).replace('<title>クラス提出チェック', '<title>【体験版】クラス提出チェック'));
+
+// 貼り付け用コード（画面も入れて1ファイル）と、設置ガイドを作る
+const code = rd('Code.gs') + '\n/* ここから下は画面のデータです。さわらないでください。 */\nfunction PAGE_() {\n  return [\n' + src.trimEnd().split('\n').map(x => JSON.stringify(x)).join(',\n') + "\n  ].join('\\n');\n}\n";
+fs.writeFileSync(path.join(D, '..', '貼り付け用コード.txt'), code);
+const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+fs.writeFileSync(path.join(D, '..', '設置ガイド.html'), rd('guide.html').replace('{{CODE}}', () => esc(code)));

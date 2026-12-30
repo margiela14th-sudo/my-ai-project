@@ -1,0 +1,487 @@
+/**
+ * クラス提出チェック（Google Apps Script）
+ * 子ども：WebアプリのURL ／ 先生：URLの最後に ?view=teacher
+ * 子どもが「出した」を入力し、先生が実物を見て確定する。設置方法は「設置ガイド.html」。
+ * 下の行は、このスプレッドシート以外のファイルを読み書きしないための指定。
+ * @OnlyCurrentDoc
+ */
+var CFG = '設定', DAYS = '課題', LOG = '記録', TZ = 'Asia/Tokyo';
+var HEAD = ['日付', '番号', '名前', '本人：出した', '本人：まだ', '本人：もう一度出した',
+  '先生：確認', '先生：まだ', '先生：欠席', '先生：対象外', '本人の入力', '先生の確認', 'アカウント'];
+var C_COL = { done: 3, not: 4, re: 5 }, T_COL = { ok: 6, ng: 7, ab: 8, na: 9 };
+
+function setup() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName(CFG);
+  if (!s) {
+    s = ss.insertSheet(CFG);
+    s.getRange(1, 1, 300, 6).setNumberFormat('@');
+    s.getRange(1, 1, 2, 2).setValues([['クラス名', '1年1組'], ['先生用パスコード', String(Math.floor(100000 + Math.random() * 900000))]]);
+    s.getRange(4, 1, 1, 6).setValues([['いつもの課題', '', '番号', '名前', 'あいことば（なくてもよい）', 'メール（なくてもよい）']]);
+    s.getRange(5, 1, 3, 1).setValues([['計算'], ['漢字'], ['音読カード']]);
+    s.getRange(5, 3, 3, 2).setValues([['1', '児童1'], ['2', '児童2'], ['3', '児童3']]);
+  }
+  if (!ss.getSheetByName(DAYS)) mk_(ss, DAYS, ['日付', '課題']);
+  if (!ss.getSheetByName(LOG)) mk_(ss, LOG, HEAD);
+  try { ss.toast('準備ができました。「設定」シートのB2が先生用パスコードです。', '提出チェック', 20); } catch (e) {}
+}
+function doGet() {
+  return HtmlService.createHtmlOutput(PAGE_()).setTitle('クラス提出チェック')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('提出チェック').addItem('はじめの準備をする', 'setup').addToUi();
+}
+function mk_(ss, name, head) {
+  var s = ss.insertSheet(name);
+  s.getRange(1, 1, 1000, head.length).setNumberFormat('@');
+  s.getRange(1, 1, 1, head.length).setValues([head]);
+  s.setFrozenRows(1);
+}
+function sh_(n) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName(n)) setup();
+  return ss.getSheetByName(n);
+}
+function vals_(n) { return sh_(n).getDataRange().getDisplayValues(); }
+function fmt_(f) { return Utilities.formatDate(new Date(), TZ, f); }
+function today_() { return fmt_('yyyy-MM-dd'); }
+function clean_(t) { return String(t == null ? '' : t).replace(/[、,\t\r\n]/g, ' ').trim().slice(0, 40); }
+function num_(t) { return clean_(t).normalize('NFKC'); }
+function split_(t) { return String(t || '').split('、').filter(String); }
+function date_(d) { d = String(d); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('日付が正しくありません'); return d; }
+function back_(d, n) { var p = d.split('-'); return new Date(Date.UTC(+p[0], p[1] - 1, p[2] - n)).toISOString().slice(0, 10); }
+function weekend_(d) { var p = d.split('-'), w = new Date(Date.UTC(+p[0], p[1] - 1, +p[2])).getUTCDay(); return w === 0 || w === 6; }
+function email_() { try { return String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; } }
+function locked_(fn) {
+  var l = LockService.getScriptLock();
+  l.waitLock(30000);
+  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); }
+}
+
+function cfg_() {
+  var v = vals_(CFG), g = function (r, c) { return String((v[r] && v[r][c]) || '').trim(); }, items = [], st = [];
+  for (var r = 4; r < v.length; r++) {
+    if (g(r, 0)) items.push(clean_(g(r, 0)));
+    if (g(r, 2)) st.push({ no: num_(g(r, 2)), name: g(r, 3), pin: num_(g(r, 4)), mail: g(r, 5).toLowerCase() });
+  }
+  return { className: g(0, 1), pass: g(1, 1), items: items, students: st };
+}
+/** 保存ずみの課題 {日付: [課題]} */
+function days_() { var o = {}; vals_(DAYS).slice(1).forEach(function (r) { if (r[0]) o[r[0]] = split_(r[1]); }); return o; }
+function itemsOf_(d, days, cfg) { return days[d] || (weekend_(d) ? [] : cfg.items); }
+function saveDay_(d, items) {
+  var v = vals_(DAYS), at = v.length + 1;
+  for (var i = 1; i < v.length; i++) if (v[i][0] === d) at = i + 1;
+  sh_(DAYS).getRange(at, 1, 1, 2).setNumberFormat('@').setValues([[d, items.join('、')]]);
+}
+/** 1行（1人1日）→ {課題: {c:本人, t:先生}} */
+function cells_(r) {
+  var o = {}, k;
+  for (k in C_COL) split_(r[C_COL[k]]).forEach(function (i) { (o[i] = o[i] || { c: '', t: '' }).c = k; });
+  for (k in T_COL) split_(r[T_COL[k]]).forEach(function (i) { (o[i] = o[i] || { c: '', t: '' }).t = k; });
+  return o;
+}
+function cell_(o, i) { return o[i] || { c: '', t: '' }; }
+/** changes: {番号: function(cells)} を1日分まとめて書く。ロックの中で呼ぶ */
+function write_(d, byNo, who, cfg) {
+  var v = vals_(LOG), s = sh_(LOG), next = v.length + 1, at = {}, now = fmt_('MM/dd HH:mm');
+  for (var i = 1; i < v.length; i++) if (v[i][0] === d) at[v[i][1]] = i;
+  cfg.students.forEach(function (st) {
+    if (!byNo[st.no]) return;
+    var i = at[st.no], r = i ? v[i].slice(0, HEAD.length) : HEAD.map(function () { return ''; }), o = cells_(r), k;
+    byNo[st.no](o);
+    r[0] = d; r[1] = st.no; r[2] = st.name;
+    for (k in C_COL) r[C_COL[k]] = Object.keys(o).filter(function (x) { return o[x].c === k; }).join('、');
+    for (k in T_COL) r[T_COL[k]] = Object.keys(o).filter(function (x) { return o[x].t === k; }).join('、');
+    if (who === 'T') r[11] = now; else { r[10] = now; r[12] = email_(); }
+    s.getRange(i ? i + 1 : next++, 1, 1, HEAD.length).setNumberFormat('@').setValues([r]);
+  });
+}
+
+/* ===== 子どもの画面 ===== */
+function studentInfo() {
+  var c = cfg_(), m = email_(), me = m && c.students.filter(function (s) { return s.mail === m; })[0];
+  return { className: c.className, date: today_(), me: me ? me.no : '',
+    list: c.students.map(function (s) { return { no: s.no, pin: !!s.pin, mail: !!s.mail }; }) };
+}
+function who_(c, no, pin) {
+  var s = c.students.filter(function (x) { return x.no === String(no); })[0], m = email_();
+  if (!s) throw new Error('番号が名簿にありません');
+  if (s.mail && s.mail === m) return { s: s, sure: true };
+  if (s.mail && !s.pin) throw new Error('自分のアカウントで開いてください');
+  if (s.pin && num_(pin) !== s.pin) { Utilities.sleep(1000); throw new Error('あいことばがちがいます'); }
+  return { s: s, sure: !!s.pin };
+}
+function studentList_(c, st) {
+  var t = today_(), days = days_(), from = back_(t, 14), mine = {}, out = [];
+  vals_(LOG).slice(1).forEach(function (r) { if (r[1] === st.no) mine[r[0]] = cells_(r); });
+  Object.keys(days).filter(function (d) { return d < t; }).sort().forEach(function (d) {
+    days[d].forEach(function (i) {
+      var x = cell_(mine[d] || {}, i);
+      if (x.t === 'ok' || x.t === 'na' || (!x.t && x.c === 'done')) return;
+      if (!x.c && !x.t && d < from) return;
+      out.push({ date: d, item: i, c: x.c, t: x.t });
+    });
+  });
+  itemsOf_(t, days, c).forEach(function (i) { var x = cell_(mine[t] || {}, i); out.push({ date: t, item: i, c: x.c, t: x.t }); });
+  return out;
+}
+function studentOpen(no, pin) {
+  var c = cfg_(), w = who_(c, no, pin);
+  return { date: today_(), name: w.sure ? w.s.name : '', list: studentList_(c, w.s) };
+}
+/** list: [{date,item,done}] */
+function studentSend(no, pin, list) {
+  var c = cfg_(), w = who_(c, no, pin);
+  return locked_(function () {
+    var t = today_(), days = days_(), can = {}, by = {};
+    studentList_(c, w.s).forEach(function (x) { can[x.date + '|' + x.item] = true; });
+    (list || []).forEach(function (x) { if (can[x.date + '|' + x.item]) (by[x.date] = by[x.date] || []).push(x); });
+    if (by[t] && !days[t]) saveDay_(t, itemsOf_(t, days, c));
+    Object.keys(by).forEach(function (d) {
+      var f = {};
+      f[w.s.no] = function (o) {
+        by[d].forEach(function (x) {
+          var y = o[x.item] = cell_(o, x.item);
+          if (y.t === 'ok' || y.t === 'na') return;                    // 先生が確定した分は変えられない
+          if (y.t) { y.c = x.done ? 're' : 'not'; return; }
+          y.c = x.done ? 'done' : 'not';
+        });
+      };
+      write_(d, f, 'S', c);
+    });
+    return { time: fmt_('HH:mm'), list: studentList_(c, w.s) };
+  });
+}
+
+/* ===== 先生の画面（パスコードが必要） ===== */
+function auth_(pass) {
+  var c = cfg_();
+  if (!c.pass || num_(pass) !== c.pass) { Utilities.sleep(1000); throw new Error('パスコードがちがいます'); }
+  return c;
+}
+function names_(c) { return c.students.map(function (s) { return { no: s.no, name: s.name }; }); }
+function teacherDay(pass, d) {
+  var c = auth_(pass), rows = {};
+  d = d ? date_(d) : today_();
+  vals_(LOG).slice(1).forEach(function (r) { if (r[0] === d) rows[r[1]] = cells_(r); });
+  return { className: c.className, today: today_(), date: d, items: itemsOf_(d, days_(), c), students: names_(c), rows: rows };
+}
+/** marks: [{date,no,item,t}]  t = ok/ng/ab/na/''(消す) */
+function teacherMark(pass, marks) {
+  var c = auth_(pass);
+  return locked_(function () {
+    var days = days_(), by = {};
+    (marks || []).forEach(function (m) {
+      var d = date_(m.date);
+      if ((m.t && !T_COL[m.t]) || itemsOf_(d, days, c).indexOf(m.item) < 0) return;
+      ((by[d] = by[d] || {})[m.no] = by[d][m.no] || []).push(m);
+    });
+    Object.keys(by).forEach(function (d) {
+      if (!days[d]) saveDay_(d, itemsOf_(d, days, c));
+      var f = {};
+      Object.keys(by[d]).forEach(function (no) {
+        f[no] = function (o) {
+          by[d][no].forEach(function (m) {
+            var y = o[m.item] = cell_(o, m.item);
+            y.t = m.t || '';
+            if (y.c === 're') y.c = 'done';                            // 見直しが終わった
+          });
+        };
+      });
+      write_(d, f, 'T', c);
+    });
+    return true;
+  });
+}
+function list_(a, max) {
+  var o = [];
+  (a || []).forEach(function (t) { t = clean_(t); if (t && o.indexOf(t) < 0) o.push(t); });
+  if (o.length > max) throw new Error('課題は' + max + '個までです');
+  return o;
+}
+function teacherItems(pass, d, items) {
+  auth_(pass);
+  locked_(function () { saveDay_(date_(d), list_(items, 10)); });
+  return teacherDay(pass, d);
+}
+/** まだ・欠席・もう一度出した、をすべての日から集める */
+function teacherLeft(pass) {
+  var c = auth_(pass), days = days_(), t = today_(), ok = {}, out = [];
+  c.students.forEach(function (s) { ok[s.no] = true; });
+  vals_(LOG).slice(1).forEach(function (r) {
+    if (!ok[r[1]] || r[0] > t) return;
+    var o = cells_(r);
+    (days[r[0]] || []).forEach(function (i) {
+      var x = cell_(o, i);
+      if (x.t === 'ng' || x.t === 'ab' || (!x.t && x.c === 'not')) out.push({ date: r[0], no: r[1], item: i, c: x.c, t: x.t });
+    });
+  });
+  out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  return { students: names_(c), list: out };
+}
+function teacherSum(pass, from, to) {
+  var c = auth_(pass), days = days_(), all = 0, by = {};
+  from = date_(from); to = date_(to);
+  Object.keys(days).forEach(function (d) { if (d >= from && d <= to) all += days[d].length; });
+  c.students.forEach(function (s) { by[s.no] = { no: s.no, name: s.name, ok: 0, ng: 0, ab: 0, na: 0 }; });
+  vals_(LOG).slice(1).forEach(function (r) {
+    if (!by[r[1]] || r[0] < from || r[0] > to) return;
+    var o = cells_(r);
+    (days[r[0]] || []).forEach(function (i) { var t = cell_(o, i).t; if (t) by[r[1]][t]++; });
+  });
+  return { all: all, rows: c.students.map(function (s) { var x = by[s.no]; x.yet = all - x.ok - x.ng - x.ab - x.na; return x; }) };
+}
+function teacherConfig(pass) {
+  var c = auth_(pass), url = '';
+  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { url = ''; }
+  return { className: c.className, items: c.items, students: c.students, url: url };
+}
+function teacherSave(pass, n) {
+  auth_(pass);
+  var items = list_(n.items, 10), seen = {}, st = [];
+  (n.students || []).forEach(function (s) {
+    var no = num_(s.no);
+    if (!no) return;
+    if (seen[no]) throw new Error('番号 ' + no + ' が2回あります');
+    seen[no] = true;
+    st.push([no, clean_(s.name), num_(s.pin), String(s.mail || '').trim().toLowerCase()]);
+  });
+  if (!st.length) throw new Error('名簿に1人以上入れてください');
+  locked_(function () {
+    var s = sh_(CFG), rows = Math.max(s.getLastRow() - 4, 1);
+    s.getRange(5, 1, rows, 1).clearContent();
+    s.getRange(5, 3, rows, 4).clearContent();
+    s.getRange(1, 2, 1, 1).setNumberFormat('@').setValues([[clean_(n.className)]]);
+    if (items.length) s.getRange(5, 1, items.length, 1).setNumberFormat('@').setValues(items.map(function (i) { return [i]; }));
+    s.getRange(5, 3, st.length, 4).setNumberFormat('@').setValues(st);
+  });
+  return teacherConfig(pass);
+}
+
+/* ここから下は画面のデータです。さわらないでください。 */
+function PAGE_() {
+  return [
+"<!DOCTYPE html>",
+"<html lang=\"ja\">",
+"<head>",
+"<meta charset=\"utf-8\">",
+"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+"<title>クラス提出チェック</title>",
+"<style>",
+":root{--navy:#17304f;--ink:#1d2733;--sub:#566272;--line:#cdd7e0;--bg:#f3f7f5;--ok:#1f6b41;--okb:#d8f0e0;--ng:#a3231c;--ngb:#fbdcd9;--ab:#1f4e8c;--abb:#dbe8f9;--yb:#fff2cc;--y:#6b4a00}",
+"*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}",
+"body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 \"Hiragino Sans\",\"Yu Gothic UI\",Meiryo,\"Noto Sans JP\",\"Noto Sans CJK JP\",sans-serif}",
+"button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}",
+":focus-visible{outline:3px solid #e08a00;outline-offset:2px}",
+"h1,h2,h3,p{margin:0}",
+".wrap{max-width:1080px;margin:auto;padding:0 16px}",
+"header{background:var(--navy);color:#fff;padding:18px 0}header h1{font-size:26px}",
+".btn{min-height:46px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;font-weight:700}",
+".btn.pri{background:var(--ok);border-color:var(--ok);color:#fff}.btn:disabled{opacity:.45;cursor:default}",
+"input,select,textarea{width:100%;min-height:46px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff}",
+".bad{color:var(--ng);font-weight:700}.good{color:var(--ok);font-weight:700}.sub{color:var(--sub);font-size:14px}",
+".card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}",
+"/* 子ども */",
+"#S main{max-width:720px;margin:18px auto;padding:0 16px;display:grid;gap:16px}",
+"#S h2{font-size:20px;margin-bottom:10px}",
+"#S select,#S input{font-size:22px;min-height:58px}",
+".pick{display:grid;gap:10px}",
+".it{display:flex;align-items:center;gap:14px;width:100%;min-height:78px;margin-top:10px;padding:10px 16px;border:3px solid var(--line);border-radius:16px;background:#fff;text-align:left}",
+".it i{flex:none;width:46px;height:46px;border:3px solid var(--line);border-radius:50%;display:grid;place-items:center;font:800 26px/1 sans-serif;color:#fff}",
+".it b{font-size:22px;display:block;line-height:1.3}.it span{flex:1}.it em{font-style:normal;font-weight:800;color:var(--sub);white-space:nowrap}",
+".it[aria-pressed=true]{border-color:var(--ok);background:var(--okb)}.it[aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}.it[aria-pressed=true] em{color:var(--ok)}",
+".it:disabled{cursor:default;background:#eef3f0;border-style:dashed}",
+"#sSend{width:100%;min-height:66px;font-size:23px}#sMsg{font-size:19px;min-height:1.6em}",
+"/* 先生 */",
+".tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}.tabs button{flex:none;border:0;border-radius:10px;background:#ffffff22;color:#fff;min-height:44px;padding:8px 16px;font-weight:700}",
+".tabs [aria-selected=true]{background:#fff;color:var(--navy)}",
+"#tApp{padding-top:18px;padding-bottom:60px}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.bar input{width:auto}.bar h2{font-size:24px;margin-right:auto}",
+".sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:8px;margin-bottom:14px}",
+".sw button{border:2px solid var(--line);border-radius:14px;background:#fff;padding:8px 12px;text-align:left}.sw button b{display:block;font-size:18px}.sw [aria-pressed=true]{border-color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}",
+".big{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}.big strong{font-size:40px;line-height:1}.big>div:first-child{flex:1 1 280px}",
+".pens{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}.pens .btn{min-height:44px;padding:6px 14px}.pens [aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}",
+".tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}",
+".tile{min-height:84px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:6px;text-align:center;line-height:1.35;overflow-wrap:anywhere}",
+".tile small{display:block;color:var(--sub);font-size:13px}.tile b{font-size:15px}.tile em{display:block;font-style:normal;font-weight:800;font-size:14px}",
+".c-done{border-style:dashed;border-color:var(--ok)}.c-done em{color:var(--ok)}.c-not{border-style:dashed;border-color:var(--ng)}.c-not em{color:var(--ng)}",
+".c-none em{color:var(--sub)}.c-re{background:var(--yb);border-color:#c78a00}.c-re em{color:var(--y)}",
+".t-ok{background:var(--okb);border-color:var(--ok)}.t-ok em{color:var(--ok)}.t-ng{background:var(--ngb);border-color:var(--ng)}.t-ng em{color:var(--ng)}",
+".t-ab{background:var(--abb);border-color:var(--ab)}.t-ab em{color:var(--ab)}.t-na{background:#e6eaee}.t-na em{color:var(--sub)}",
+".who{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;break-inside:avoid}",
+".who li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:4px 0}.who ul{list-style:none;margin:0;padding:0}.who li span{flex:1 1 200px}",
+".tag{font-style:normal;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:700;background:var(--ngb);color:var(--ng)}.tag.re{background:var(--yb);color:var(--y)}.tag.ab{background:var(--abb);color:var(--ab)}",
+".scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid var(--line);padding:6px 10px;text-align:center;white-space:nowrap}",
+".form{display:grid;gap:16px;max-width:720px}.form label{font-weight:700}",
+"#tSave{position:fixed;right:12px;top:12px;z-index:5;border:2px solid #fff;background:var(--navy);color:#fff;border-radius:99px;padding:6px 16px;font-weight:700}#tSave.err{background:var(--ng)}",
+"#wall{position:fixed;inset:0;background:var(--navy);color:#fff;padding:5vmin;overflow:auto;text-align:center}#wall h2{font-size:6vmin}#wall p{font:800 11vmin/1.35 sans-serif;margin:3vmin 0}",
+"@media print{header,.bar,#tSave,.noprint,#demo,.who button{display:none!important}body{background:#fff}}",
+"</style>",
+"</head>",
+"<body>",
+"<div id=\"S\" hidden>",
+"  <header><div class=\"wrap\"><p id=\"sCls\"></p><h1>提出チェック</h1></div></header>",
+"  <main>",
+"    <section class=\"card pick\" id=\"sPick\">",
+"      <h2 id=\"sH\">じぶんの番号</h2>",
+"      <select id=\"sNo\" aria-label=\"じぶんの番号\"></select>",
+"      <input id=\"sPin\" hidden inputmode=\"numeric\" autocomplete=\"off\" placeholder=\"あいことば\" aria-label=\"あいことば\">",
+"      <button class=\"btn pri\" id=\"sOpen\" disabled>ひらく</button>",
+"      <p class=\"bad\" id=\"sErr\" role=\"alert\"></p>",
+"    </section>",
+"    <div id=\"sBody\" hidden>",
+"      <div class=\"bar\"><h2 id=\"sWho\"></h2><button class=\"btn\" id=\"sBack\">番号をかえる</button></div>",
+"      <section class=\"card\" id=\"sOldBox\" style=\"margin-bottom:16px\"><h2>まえの分で、まだのもの</h2><p class=\"sub\">今日出したら、おしてね。</p><div id=\"sOld\"></div></section>",
+"      <section class=\"card\"><h2 id=\"sDate\"></h2><p class=\"sub\">先生に出したものだけ、おしてね。</p><div id=\"sNow\"></div></section>",
+"      <p id=\"sMsg\" role=\"status\"></p>",
+"      <button class=\"btn pri\" id=\"sSend\">先生に送る</button>",
+"    </div>",
+"  </main>",
+"</div>",
+"",
+"<div id=\"T\" hidden>",
+"  <header><div class=\"wrap\"><h1>提出チェック　先生</h1><span id=\"tCls\"></span>",
+"    <div class=\"tabs\" id=\"tTabs\" hidden><button data-tab=\"day\">今日の確認</button><button data-tab=\"left\">まだの人</button><button data-tab=\"sum\">集計</button><button data-tab=\"set\">設定</button></div></div></header>",
+"  <form id=\"tLogin\" class=\"card form\" style=\"max-width:420px;margin:32px auto\"><label for=\"tPass\">先生用パスコード</label><input type=\"password\" id=\"tPass\" inputmode=\"numeric\" autocomplete=\"off\"><button class=\"btn pri\">ひらく</button><p class=\"bad\" id=\"tErr\" role=\"alert\"></p></form>",
+"  <main id=\"tApp\" class=\"wrap\" hidden>",
+"    <section id=\"v-day\">",
+"      <div class=\"bar\"><h2 id=\"dHead\"></h2><button class=\"btn\" id=\"dPrev\" aria-label=\"前の日\">◀</button><input type=\"date\" id=\"dDate\" aria-label=\"日付\"><button class=\"btn\" id=\"dNext\" aria-label=\"次の日\">▶</button><button class=\"btn\" id=\"dEdit\">この日の課題を変える</button><button class=\"btn\" id=\"dWall\">入力していない番号を映す</button></div>",
+"      <form id=\"dForm\" class=\"card form\" hidden style=\"margin-bottom:14px\"><label for=\"dItems\">この日に集める課題（1行に1つ）</label><textarea id=\"dItems\" rows=\"5\"></textarea><div class=\"bar\"><button class=\"btn pri\">この日だけ変える</button><button type=\"button\" class=\"btn\" id=\"dCancel\">やめる</button></div></form>",
+"      <div class=\"sw\" id=\"dSw\"></div><div id=\"dBody\"></div>",
+"    </section>",
+"    <section id=\"v-left\" hidden><div class=\"bar\"><h2>まだの人</h2><button class=\"btn\" onclick=\"print()\">印刷</button></div><div id=\"lBody\"></div></section>",
+"    <section id=\"v-sum\" hidden><div class=\"bar\"><h2>集計</h2><input type=\"date\" id=\"uFrom\" aria-label=\"はじめの日\"><span>〜</span><input type=\"date\" id=\"uTo\" aria-label=\"おわりの日\"><button class=\"btn\" id=\"uCopy\">表をコピー</button></div><div id=\"uBody\" class=\"scroll\"></div><textarea id=\"uBox\" hidden rows=\"6\" readonly aria-label=\"コピー用の表\"></textarea></section>",
+"    <section id=\"v-set\" hidden><form id=\"cForm\" class=\"form\">",
+"      <div><label for=\"cName\">クラス名</label><input id=\"cName\"></div>",
+"      <div><label for=\"cItems\">いつもの課題（1行に1つ・平日に毎日出ます）</label><textarea id=\"cItems\" rows=\"4\"></textarea></div>",
+"      <div><label for=\"cList\">名簿（1行に1人）</label><textarea id=\"cList\" rows=\"12\"></textarea><p class=\"sub\">書き方：番号　名前　あいことば4けた　メール。番号と名前だけでも使えます。名前だけを貼ると、上から順に番号が付きます。</p><button type=\"button\" class=\"btn\" id=\"cPin\">あいことばを全員分つくる</button></div>",
+"      <div id=\"cUrl\" hidden><label for=\"cLink\">子ども用のURL（これを配ります）</label><input id=\"cLink\" readonly></div>",
+"      <div class=\"bar\"><button class=\"btn pri\">保存する</button><span id=\"cMsg\" role=\"status\"></span></div></form></section>",
+"  </main>",
+"  <div id=\"tSave\" role=\"status\" hidden></div>",
+"</div>",
+"<div id=\"wall\" hidden><button class=\"btn\" id=\"wClose\" style=\"color:var(--ink)\">とじる</button><h2>まだ入力していない番号</h2><p id=\"wNos\"></p></div>",
+"<script>",
+"(() => {",
+"const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');",
+"const call = (f, ...a) => new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[f](...a));",
+"const wait = ms => new Promise(r => setTimeout(r, ms));",
+"const msg = e => String((e && e.message) || e).replace(/^(Exception|Error): /, '');",
+"const known = e => /番号|あいことば|パスコード|アカウント|課題|名簿|日付/.test(msg(e));",
+"async function sure(f, ...a) { for (let n = 0; ; n++) try { return await call(f, ...a); } catch (e) { if (n > 1 || known(e)) throw e; await wait(800 + Math.random() * 1500); } }",
+"const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };",
+"const P = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };",
+"const add = (s, n) => new Date(+P(s) + n * 864e5).toISOString().slice(0, 10);",
+"const jp = s => { const d = P(s); return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日（${'日月火水木金土'[d.getUTCDay()]}）`; };",
+"const lines = t => t.split('\\n').map(x => x.trim()).filter(Boolean);",
+"",
+"/* ===== 子ども ===== */",
+"const S = { no: '', pin: '', list: [], on: {},",
+"  async init() {",
+"    try { this.info = await sure('studentInfo'); } catch (e) { $('sErr').textContent = 'ひらけませんでした。先生に知らせてね。（' + msg(e) + '）'; return; }",
+"    const f = this.info; $('sCls').textContent = f.className;",
+"    $('sNo').innerHTML = '<option value=\"\">えらんでね</option>' + f.list.map(x => `<option value=\"${esc(x.no)}\">${esc(x.no)}番</option>`).join('');",
+"    $('sNo').onchange = () => this.pick();",
+"    $('sOpen').onclick = () => this.open(); $('sPin').onkeydown = e => { if (e.key === 'Enter') this.open(); };",
+"    $('sBack').onclick = () => { $('sPin').value = ''; $('sBody').hidden = true; $('sPick').hidden = false; $('sErr').textContent = ''; };",
+"    $('sSend').onclick = () => this.send();",
+"    $('sBody').onclick = e => { const b = e.target.closest('.it'); if (!b || b.disabled) return; const k = b.dataset.k; this.on[k] = !this.on[k]; $('sMsg').textContent = ''; this.draw(); };",
+"    const last = store.get('tc-no'); if (last && f.list.some(x => x.no === last)) $('sNo').value = last;",
+"    if (f.me) { $('sNo').value = f.me; $('sBack').hidden = true; this.pick(); this.open(); } else this.pick();",
+"  },",
+"  pick() { const x = this.info.list.find(x => x.no === $('sNo').value); $('sPin').hidden = !x || !x.pin || x.no === this.info.me; $('sOpen').disabled = !x; $('sErr').textContent = ''; },",
+"  take(l) { this.list = l; this.on = {}; l.forEach((x, k) => this.on[k] = x.t === 'ok' || x.c === 're' || (x.c === 'done' && !x.t)); this.draw(); },",
+"  async open() {",
+"    this.no = $('sNo').value; this.pin = $('sPin').value; $('sOpen').disabled = true; $('sOpen').textContent = 'ひらいています…';",
+"    try {",
+"      const r = await sure('studentOpen', this.no, this.pin); store.set('tc-no', this.no);",
+"      $('sWho').textContent = this.no + '番' + (r.name ? '　' + r.name : ''); this.date = r.date; $('sDate').textContent = '今日 ' + jp(r.date);",
+"      this.take(r.list); $('sMsg').textContent = ''; $('sPick').hidden = true; $('sBody').hidden = false;",
+"    } catch (e) { $('sErr').textContent = msg(e); } finally { $('sOpen').disabled = false; $('sOpen').textContent = 'ひらく'; }",
+"  },",
+"  draw() {",
+"    const one = (x, k) => { const ok = x.t === 'ok', na = x.t === 'na', on = this.on[k];",
+"      const s = ok ? '先生がかくにんしました' : na ? '出さなくてよいものです' : x.c === 're' ? '先生のかくにんまち' : x.t === 'ng' ? 'まだ先生にとどいていません' : x.t === 'ab' ? 'お休みした日の分です' : '';",
+"      return `<button class=\"it\" data-k=\"${k}\" aria-pressed=\"${on}\" ${ok || na ? 'disabled' : ''}><i aria-hidden=\"true\">${on ? '✓' : ''}</i><span><b>${esc(x.item)}</b><small>${x.date < this.date ? jp(x.date) + 'の分　' : ''}${s}</small></span><em>${na ? '－' : on ? '出した' : 'まだ'}</em></button>`; };",
+"    const old = this.list.map((x, k) => x.date < this.date ? one(x, k) : '').join(''), now = this.list.map((x, k) => x.date === this.date ? one(x, k) : '').join('');",
+"    $('sOldBox').hidden = !old; $('sOld').innerHTML = old; $('sNow').innerHTML = now || '<p>今日は、出すものがありません。</p>'; $('sSend').hidden = !this.list.length;",
+"  },",
+"  async send() {",
+"    const b = $('sSend'), m = $('sMsg'); b.disabled = true; b.textContent = '送っています…'; m.textContent = '';",
+"    try {",
+"      // まえの分は、押したものと取り消したものだけ送る",
+"      const l = this.list.map((x, k) => ({ date: x.date, item: x.item, done: !!this.on[k], skip: x.t === 'ok' || x.t === 'na' || (x.date < this.date && !this.on[k] && x.c !== 're') })).filter(x => !x.skip);",
+"      const n = l.filter(x => x.done).length, r = await sure('studentSend', this.no, this.pin, l);",
+"      this.take(r.list); m.className = 'good'; m.textContent = `送りました（${r.time}）　出したもの：${n}こ`;",
+"    } catch (e) { m.className = 'bad'; m.textContent = '送れませんでした。もう一度おしてね。（' + msg(e) + '）'; }",
+"    finally { b.disabled = false; b.textContent = '先生に送る'; }",
+"  } };",
+"",
+"/* ===== 先生 ===== */",
+"const CL = { done: '「出した」', not: '「まだ」', re: 'もう一度出した', '': '未入力' }, TL = { ok: '✓ 確認', ng: '× まだ', ab: '欠 欠席', na: '－ 対象外' };",
+"const PEN = { auto: 'ちがう人を直す', ok: '✓ 確認', ng: '× まだ', ab: '欠席', na: '対象外', '': '印を消す' };",
+"const T = { pass: '', d: null, item: '', pen: 'auto', q: [], busy: false,",
+"  init() {",
+"    $('tLogin').onsubmit = async e => { e.preventDefault(); $('tErr').textContent = ''; try { this.d = await sure('teacherDay', $('tPass').value, ''); this.pass = $('tPass').value; $('tPass').value = ''; $('tLogin').hidden = true; $('tApp').hidden = $('tTabs').hidden = false; $('uTo').value = this.d.today; $('uFrom').value = this.d.today.slice(0, 8) + '01'; this.tab('day', true); } catch (x) { $('tErr').textContent = msg(x); } };",
+"    $('tTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) this.tab(b.dataset.tab); };",
+"    $('dPrev').onclick = () => this.day(add(this.d.date, -1)); $('dNext').onclick = () => this.day(add(this.d.date, 1)); $('dDate').onchange = () => $('dDate').value && this.day($('dDate').value);",
+"    $('dEdit').onclick = () => { $('dForm').hidden = false; $('dItems').value = this.d.items.join('\\n'); $('dItems').focus(); }; $('dCancel').onclick = () => $('dForm').hidden = true;",
+"    $('dForm').onsubmit = async e => { e.preventDefault(); await this.run(async () => { await this.flush(); this.d = await sure('teacherItems', this.pass, this.d.date, lines($('dItems').value)); $('dForm').hidden = true; this.draw(); }); };",
+"    $('dSw').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { this.item = this.d.items[b.dataset.i]; this.draw(); } };",
+"    $('dBody').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pen != null) { this.pen = b.dataset.pen; this.draw(); } else if (b.dataset.no) this.tap(b.dataset.no); else if (b.id === 'bAll') this.bulk(x => !x.t && x.c ? (x.c === 'not' ? 'ng' : 'ok') : null); else if (b.id === 'bNone') this.bulk(x => !x.t && !x.c ? 'ng' : null); };",
+"    $('lBody').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const x = this.left[b.dataset.l]; this.mark([{ date: x.date, no: x.no, item: x.item, t: b.dataset.t }]); x.gone = b.dataset.t; this.drawLeft(); };",
+"    $('uFrom').onchange = $('uTo').onchange = () => this.sum(); $('uCopy').onclick = () => this.copy();",
+"    $('dWall').onclick = () => { const n = this.d.students.filter(s => !this.d.items.some(i => { const x = this.at(s.no, i); return x.c || x.t; })).map(s => s.no); $('wNos').textContent = n.length ? n.join('　') : '全員入力しました'; $('wall').hidden = false; $('wClose').focus(); }; $('wClose').onclick = () => $('wall').hidden = true;",
+"    $('cPin').onclick = () => { const l = this.parse(), used = new Set(l.map(x => x.pin)); l.forEach(x => { while (!x.pin) { const p = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); if (!used.has(p)) { used.add(p); x.pin = p; } } }); $('cList').value = this.text(l); $('cMsg').className = ''; $('cMsg').textContent = '「保存する」を押すと決まります'; };",
+"    $('cForm').onsubmit = async e => { e.preventDefault(); const m = $('cMsg'); m.className = ''; m.textContent = '保存しています…'; try { this.fill(await sure('teacherSave', this.pass, { className: $('cName').value, items: lines($('cItems').value), students: this.parse() })); m.className = 'good'; m.textContent = '保存しました'; } catch (x) { m.className = 'bad'; m.textContent = msg(x); } };",
+"    setInterval(() => { if (this.d && !$('v-day').hidden && !document.hidden && !this.q.length && !this.busy && $('dForm').hidden) this.day(this.d.date, true); }, 20000);",
+"    addEventListener('beforeunload', e => { if (this.q.length || this.busy) e.preventDefault(); });",
+"  },",
+"  say(t, err) { const s = $('tSave'); s.hidden = !t; s.textContent = t; s.className = err ? 'err' : ''; },",
+"  async run(f) { try { await f(); } catch (e) { this.say(msg(e), true); } },",
+"  async tab(v, fresh) {",
+"    document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === v)); ['day', 'left', 'sum', 'set'].forEach(k => $('v-' + k).hidden = k !== v);",
+"    if (v === 'day') return fresh ? this.draw() : this.day(this.d.date);",
+"    if (v === 'left') return this.run(async () => { $('lBody').textContent = '読みこみ中…'; await this.flush(); const r = await sure('teacherLeft', this.pass); this.left = r.list; this.who = r.students; this.drawLeft(); });",
+"    if (v === 'sum') return this.sum();",
+"    $('cMsg').textContent = ''; this.run(async () => this.fill(await sure('teacherConfig', this.pass)));",
+"  },",
+"  day(d, quiet) { return this.run(async () => { const n = this.want = (this.want || 0) + 1; if (!quiet) $('dHead').textContent = '読みこみ中…'; await this.flush(); const r = await sure('teacherDay', this.pass, d); if (n !== this.want || this.q.length || this.busy) { if (n === this.want && !quiet) this.day(d); return; } this.d = r; this.draw(); }); },",
+"  at(no, i) { return (this.d.rows[no] || {})[i] || { c: '', t: '' }; },",
+"  draw() {",
+"    const d = this.d; $('tCls').textContent = d.className; $('dHead').textContent = jp(d.date) + (d.date === d.today ? '　今日' : ''); $('dDate').value = d.date;",
+"    if (!d.items.includes(this.item)) this.item = d.items[0] || '';",
+"    const cnt = i => { const o = { ok: 0, ng: 0, ab: 0, na: 0, done: 0, not: 0, re: 0, none: 0 }; d.students.forEach(s => { const x = this.at(s.no, i); if (x.t) o[x.t]++; else o[x.c || 'none']++; if (x.t && x.c === 're') o.re++; }); return o; };",
+"    $('dSw').innerHTML = d.items.map((i, k) => { const o = cnt(i), left = o.done + o.not + o.none + o.re; return `<button data-i=\"${k}\" aria-pressed=\"${i === this.item}\"><b>${esc(i)}</b><span class=\"${left ? 'sub' : 'good'}\">${left ? '確認まち ' + left + '人' : '確認ずみ ✓'}</span></button>`; }).join('');",
+"    if (!this.item) { $('dBody').innerHTML = '<p class=\"card\">この日の課題はありません。「この日の課題を変える」から追加できます。</p>'; return; }",
+"    const o = cnt(this.item), say = o.done, can = o.done + o.not;",
+"    $('dBody').innerHTML = `<div class=\"card\"><div class=\"big\"${can ? '' : ' hidden'}><div><p>「出した」と入力した人</p><strong>${say}</strong> 人<p class=\"sub\">集まった数と同じか、数えてください。ちがうときは、下でその人を押して直します。</p></div>",
+"      <div><button class=\"btn pri\" id=\"bAll\" ${can ? '' : 'disabled'}>入力どおりに確定する（${can}人）</button></div></div>",
+"      <p>確認 <b>${o.ok}</b>　まだ <b>${o.ng}</b>　欠席 <b>${o.ab}</b>　未入力 <b>${o.none}</b>${o.re ? `　<span class=\"tag re\">もう一度出した ${o.re}</span>` : ''}　${o.none ? `<button class=\"btn\" id=\"bNone\">未入力の${o.none}人を「まだ」にする</button>` : ''}</p></div>",
+"      <div class=\"pens\"><span class=\"sub\">名前を押したときの印：</span>${Object.entries(PEN).map(([k, v]) => `<button class=\"btn\" data-pen=\"${k}\" aria-pressed=\"${k === this.pen}\">${v}</button>`).join('')}</div>",
+"      <div class=\"tiles\">${d.students.map(s => { const x = this.at(s.no, this.item), re = x.c === 're'; return `<button class=\"tile ${re ? 'c-re' : x.t ? 't-' + x.t : 'c-' + (x.c || 'none')}\" data-no=\"${esc(s.no)}\"><small>${esc(s.no)}</small><b>${esc(s.name)}</b><em>${re || !x.t ? CL[x.c] : TL[x.t]}</em></button>`; }).join('')}</div>`;",
+"  },",
+"  tap(no) { const x = this.at(no, this.item); let t = this.pen; if (t === 'auto') t = x.c === 're' ? 'ok' : x.t ? (x.t === 'ok' ? 'ng' : 'ok') : x.c === 'done' ? 'ng' : 'ok'; this.set([[no, t]]); },",
+"  bulk(f) { this.set(this.d.students.map(s => [s.no, f(this.at(s.no, this.item))]).filter(x => x[1])); },",
+"  set(l) { const y = scrollY; l.forEach(([no, t]) => { const x = this.at(no, this.item); (this.d.rows[no] ||= {})[this.item] = { c: x.c === 're' ? 'done' : x.c, t }; }); this.mark(l.map(([no, t]) => ({ date: this.d.date, no, item: this.item, t }))); this.draw(); scrollTo(0, y); },",
+"  mark(l) { this.q.push(...l); this.say('保存しています…'); clearTimeout(this.tm); this.tm = setTimeout(() => this.flush().catch(() => {}), 700); },",
+"  flush() { clearTimeout(this.tm); return this.job = (this.job || Promise.resolve()).catch(() => {}).then(async () => { while (this.q.length) { const l = this.q.splice(0); this.busy = true; try { await sure('teacherMark', this.pass, l); this.say('保存しました'); clearTimeout(this.hide); this.hide = setTimeout(() => { if (!this.q.length && !this.busy) this.say(''); }, 2500); } catch (e) { this.q.unshift(...l); this.say('保存できていません。自動でやり直します。', true); this.tm = setTimeout(() => this.flush().catch(() => {}), 8000); throw e; } finally { this.busy = false; } } }); },",
+"  drawLeft() {",
+"    const by = {}; this.left.forEach((x, k) => (by[x.no] ||= []).push([x, k]));",
+"    const order = this.who.filter(s => by[s.no]).sort((a, b) => by[b.no].some(z => z[0].c === 're') - by[a.no].some(z => z[0].c === 're') || by[b.no].length - by[a.no].length);",
+"    $('lBody').innerHTML = order.map(s => `<div class=\"who\"><b>${esc(s.no)}　${esc(s.name)}</b><ul>${by[s.no].map(([x, k]) => `<li><span>${jp(x.date)}　${esc(x.item)}</span>${x.gone ? `<b class=\"good\">${TL[x.gone]}</b>` : `<i class=\"tag ${x.c === 're' ? 're' : x.t === 'ab' ? 'ab' : ''}\">${x.c === 're' ? 'もう一度出した' : x.t === 'ab' ? '欠席の分' : x.t ? 'まだ' : '本人が「まだ」'}</i><button class=\"btn\" data-l=\"${k}\" data-t=\"ok\">受け取った</button>${x.c === 're' ? `<button class=\"btn\" data-l=\"${k}\" data-t=\"ng\">とどいていない</button>` : ''}`}</li>`).join('')}</ul></div>`).join('') || '<p class=\"card good\">まだの人はいません。</p>';",
+"  },",
+"  sum() { return this.run(async () => { await this.flush(); this.u = await sure('teacherSum', this.pass, $('uFrom').value, $('uTo').value); const h = ['番号', '名前', '確認', 'まだ', '欠席', '対象外', '確認前']; this.tbl = [h, ...this.u.rows.map(r => [r.no, r.name, r.ok, r.ng, r.ab, r.na, r.yet])];",
+"    $('uBody').innerHTML = `<p class=\"sub\">この期間の課題：${this.u.all}件。遅れて出した分も「確認」に入ります。提出の記録であり、成績や能力を評価するものではありません。</p><table><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr>${this.tbl.slice(1).map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`; }); },",
+"  async copy() { if (!this.tbl) return; const t = this.tbl.map(r => r.join('\\t')).join('\\n'); try { await navigator.clipboard.writeText(t); this.say('コピーしました'); setTimeout(() => this.say(''), 2000); } catch { $('uBox').hidden = false; $('uBox').value = t; $('uBox').select(); } },",
+"  parse() { return lines($('cList').value).map((l, k) => { const w = l.normalize('NFKC').split(/[\\s,、]+/).filter(Boolean), x = { no: /^\\d+$/.test(w[0]) ? w.shift() : String(k + 1), pin: '', mail: '' }; if (w.length && w.at(-1).includes('@')) x.mail = w.pop(); if (w.length && /^\\d{4}$/.test(w.at(-1))) x.pin = w.pop(); x.name = w.join(' '); return x; }); },",
+"  text(l) { return l.map(x => [x.no, x.name, x.pin, x.mail].filter(Boolean).join('　')).join('\\n'); },",
+"  fill(c) { $('cName').value = c.className; $('cItems').value = c.items.join('\\n'); $('cList').value = this.text(c.students); $('cUrl').hidden = !c.url; $('cLink').value = c.url; } };",
+"",
+"google.script.url.getLocation(l => { const t = (l.parameter || {}).view === 'teacher'; $(t ? 'T' : 'S').hidden = false; (t ? T : S).init(); });",
+"})();",
+"</script>",
+"</body>",
+"</html>"
+  ].join('\n');
+}
