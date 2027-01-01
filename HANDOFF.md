@@ -84,3 +84,9 @@ my-ai-project の 07_完成資料/ の発表PDFと研究資料PDFを読み、次
 - 外部通信なしで動くか
 問題点と修正案を箇条書きで返してください。ファイルは編集しないでください。
 ```
+
+## 教務支援ツール（09_教務支援ツール/、2027-01-01 Claude Code）
+- HTML版・Excel版の Ver.2.0 を新規作成。使い方は「操作マニュアル.md」、検証と未検証は「テスト結果.md」。
+- 作り直し：`sh excel/make.sh <recalc.pyの場所>` → `excel/template.xlsx` を `教務らくらく連動メーカーDX.xlsx` に写す → `node build.mjs <npm部品の場所>`（esbuild・tesseract.js・tesseract.js-core・@tesseract.js-data/jpn・pdfjs-dist@4.10.38・@e965/xlsx@0.20.3・fflate）。
+- テスト：`node --test tests/core.test.js`、`tests/e2e/1〜4`（`LC_ALL=C.UTF-8 node ファイル名`）。
+- 残り：実機のExcel・プリンターでの確認、本物の予定表の写真、旧版HTMLが見つかれば機能の照合、Codexの確認。

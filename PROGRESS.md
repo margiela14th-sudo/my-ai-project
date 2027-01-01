@@ -28,6 +28,7 @@
 - [x] スキル化（kenkyu-happyo・shidoan・bansho-shidoan）、役割分担の更新
 - [ ] 講師への数値修正の連絡
 - [ ] Codex レビュー（HANDOFF.md の依頼0〜2、先生のPCで）
+- [x] 教務支援ツール Ver.2.0（09_教務支援ツール/、HTML版・Excel版）※実機のExcel・プリンターは未確認
 
 ## 最終成果物チェックリスト
 | No | 成果物 | 状態 |
