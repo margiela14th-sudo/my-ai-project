@@ -14,7 +14,7 @@ const tpl = path.join(here, 'excel', 'template.xlsx'); if (fs.existsSync(tpl)) a
 const esc = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const tess = rd(path.join(nm, 'tesseract.js/dist/tesseract.min.js')).toString();
 const html = `<!DOCTYPE html>
-<!-- 内蔵部品: tesseract.js, Tesseract jpn data, PDF.js, SheetJS CE (Apache-2.0 https://www.apache.org/licenses/LICENSE-2.0) / fflate (MIT, Copyright (c) 2023 Arjun Barrett) -->
+<!-- 内蔵部品: tesseract.js, Tesseract jpn data, PDF.js, SheetJS CE (Apache-2.0 https://www.apache.org/licenses/LICENSE-2.0) / fflate (MIT, Copyright (c) 2026 Arjun Barrett) -->
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data: blob:; connect-src blob: data:">
 <title>教務らくらく連動メーカーDX</title><style>${src('style.css')}</style></head>
